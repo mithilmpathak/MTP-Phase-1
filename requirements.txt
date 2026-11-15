@@ -1,0 +1,6 @@
+numpy
+pyyaml
+openai>=1.0          # client for the vLLM server
+datasets             # downloads tau/commonsense_qa (needs internet; on Kaggle turn Internet on)
+# on Kaggle / cluster only:
+# vllm

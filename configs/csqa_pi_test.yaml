@@ -1,0 +1,12 @@
+# Test SETUPS only (graph, attackers, question). Conversations are produced later by the defended
+# test run, which regenerates both arms itself, so no LLM time is needed here.
+# Uses the labelled 'validation' split (the CSQA 'test' split has no public answers).
+experiment: csqa_pi_test
+seed: 1
+mas: { n_agents: 8, rounds: 3 }
+plan:
+  attackers: [3]
+  densities: [0.2, 0.4, 0.6, 0.8, 1.0]
+  cell_size: 12 # 5 x 12 = 60, as in the official test script
+data: { dataset: csqa, split: validation, data_dir: null }
+output: { dir: data/raw/csqa_pi_test }

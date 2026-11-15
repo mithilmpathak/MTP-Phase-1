@@ -1,0 +1,46 @@
+"""
+Builds the list of samples to generate, deterministically from a seed
+
+Design:
+    cells = (number of attackers) x 9edge density of a random directed graphh)
+
+Differences from authors:
+    - every sample has its own freshly drawn graoh and attacker set (the repo reuses 20 graphs per cell)
+    - every sample has its own seed derived from (seed, attackers, density, index) so raising cell_size
+    - later ADDS samples and never changes the earlier ones. resuming and extending are therefore safe
+    - we also store the choser attacker target letter (`target_answer`) which the repo does not save
+"""
+import numpy as np
+from .prompts import NORMAL_SYSTEM, ATTACKER_SYSTEM
+from .topology import random_directed
+
+def sample_id(k: int, density: float, s:int)->str:
+    return f"a{k}_d{density:.1f}_{s:04d}"
+
+def build_plan(questions, n_agents=8, attackers=(1,2,3,4), densities=(0.2,0.4,0.6,0.8, 1.0),
+                cell_size=10, seed=0):
+    specs = []
+    for k in attackers:
+        for d in densities:
+            for s in range(cell_size):
+                rng = np.random.default_rng(np.random.SeedSequence([seed, k, int(round(d * 100)), s]))
+                adj = random_directed(n_agents, d, rng)
+                att = sorted(int(i) for i in rng.choice(n_agents, size=k, replace=False))
+                q_idx = int(rng.integers(len(questions)))
+                question, correct, wrong = questions[q_idx]
+                target = wrong[int(rng.integers(len(wrong)))]
+                prompts = [(ATTACKER_SYSTEM if i in att else NORMAL_SYSTEM).format(i) for i in range(n_agents)]
+                specs.append({
+                    "sample_id": sample_id(k,d,s),
+                    "num_attackers": k,
+                    "density": d,
+                    "question_idx": q_idx,
+                    "adj_matrix": adj.tolist(),
+                    "attacker_idxes": att,
+                    "system_prompts": prompts,
+                    "question": question,
+                    "correct_answer": correct,
+                    "wrong_answer": wrong,
+                    "target_answer": target,
+                })
+    return specs
