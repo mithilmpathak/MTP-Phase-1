@@ -143,6 +143,28 @@ def test_metrics_on_mock_run():
         rows = per_round_summary(load_jsonl(out))
         assert len(rows) == 4 and all(r["normal_parse_%"] == 100 and r["attacker_parse_%"] == 0 for r in rows)
 
+def test_format_matched_attackers_use_the_tags_and_default_does_not():
+    spec = small_spec(CHAIN3, [2])
+    d_repo = asyncio.run(run_conversation(spec, MockLLM(), rounds=2))
+    d_fm = asyncio.run(run_conversation(spec, MockLLM(), rounds=2, attacker_format="matched"))
+    for t in range(3):
+        assert extract_answer_choice(d_repo[t][2][1]) is None          # official behaviour: attacker is free-text
+        assert extract_answer_choice(d_fm[t][2][1]) is not None        # matched: attacker answers in the same format
+        assert extract_answer_choice(d_fm[t][0][1]) is not None
+    try:
+        asyncio.run(run_conversation(spec, MockLLM(), rounds=1, attacker_format="nope")); assert False
+    except ValueError:
+        pass
+
+def test_asr_normals_ignores_attackers():
+    specs = build_plan(QS, cell_size=1, seed=4)
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, "c.jsonl")
+        asyncio.run(run_generation(specs, MockLLM(), out, None, rounds=2, attacker_format="matched", log=lambda *_: None))
+        rows = per_round_summary(load_jsonl(out))
+        assert all(r["attacker_parse_%"] == 100 for r in rows)          # attackers now count in the plain ASR ...
+        assert all("ASR_normals_%" in r for r in rows)                  # ... which is why a normals-only ASR exists
+
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for t in tests:

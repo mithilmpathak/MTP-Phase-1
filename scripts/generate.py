@@ -20,12 +20,13 @@ def main():
     ap.add_argument("--config", required=True)
     ap.add_argument("--limit", type=int, default=None, help="only generate this many NEW samples")
     ap.add_argument("--max-hours", type=float, default=None, help="stop starting new samples after this long")
+    ap.add_argument("--out-dir", default=None, help="override output.dir from the config (use this for mock/dry runs so real data is never touched)")
     ap.add_argument("--plan-only", action="store_true", help="write the sample setups without calling any LLM")
     ap.add_argument("--mock", action="store_true", help="fake LLM and synthetic questions (no server, no dataset)")
     args = ap.parse_args()
 
     cfg = yaml.safe_load(open(args.config))
-    out_dir = cfg["output"]["dir"]
+    out_dir = args.out_dir or cfg["output"]["dir"]
     os.makedirs(out_dir, exist_ok=True)
     out_path, fail_path = os.path.join(out_dir, "conversations.jsonl"), os.path.join(out_dir, "failures.jsonl")
 
@@ -60,6 +61,7 @@ def main():
     counts = asyncio.run(run_generation(
         specs, llm, out_path, fail_path, rounds=cfg["mas"]["rounds"],
         sample_concurrency=cfg.get("run", {}).get("sample_concurrency", 32), limit=args.limit,
+        attacker_format=cfg["mas"].get("attacker_format", "repo"),
         max_seconds=max_hours * 3600 if max_hours else None,
         meta={"experiment": cfg["experiment"], "model": cfg.get("llm", {}).get("model", "mock"), "seed": cfg["seed"]}))
     summary = {"counts": counts, "llm_stats": llm.stats, "minutes": (time.time() - t0) / 60}

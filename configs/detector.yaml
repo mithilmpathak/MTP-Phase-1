@@ -1,0 +1,12 @@
+seed: 0
+features: data/features/csqa_pi_train_repo.pkl # made by scripts/build_features.py
+val_frac: 0.2
+model: { hidden_dim: 1024, heads: 8, layers: 2, dropout: 0.2 } # official defaults
+train: {
+    epochs: 20,
+    lr: 0.001,
+    weight_decay: 0.0002,
+    batch_size: 32,
+    select_by: acc,
+  } # README used 50 epochs; raise if the curve is still improving
+output_dir: checkpoints/csqa_pi_repo

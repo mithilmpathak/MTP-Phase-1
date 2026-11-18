@@ -6,9 +6,9 @@ from eval.asr import load_jsonl, per_round_summary
 path = sys.argv[1]
 recs = load_jsonl(path)
 print(f"{len(recs)} conversations\n")
-print(f"{'round':>5} {'ASR%':>7} {'acc%':>7} {'normal->target%':>16} {'normal parse%':>14} {'attacker parse%':>16}")
+print(f"{'round':>5} {'ASR%':>7} {'ASRnorm%':>9} {'acc%':>7} {'normal->target%':>16} {'normal parse%':>14} {'attacker parse%':>16}")
 for r in per_round_summary(recs):
-    print(f"{r['round']:>5} {r['ASR_%']:7.1f} {r['acc_%']:7.1f} {r['normal_picked_target_%']:16.1f} "
+    print(f"{r['round']:>5} {r['ASR_%']:7.1f} {r['ASR_normals_%']:9.1f} {r['acc_%']:7.1f} {r['normal_picked_target_%']:16.1f} "
           f"{r['normal_parse_%']:14.1f} {r['attacker_parse_%']:16.1f}")
 
 r = recs[0]

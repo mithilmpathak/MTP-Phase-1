@@ -5,3 +5,6 @@ data/
 *.pt
 *.ckpt
 .env
+checkpoints/
+*:Zone.Identifier
+MANIFEST.sha256

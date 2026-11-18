@@ -38,7 +38,7 @@ def _ensure_trailing_newline(path: str) -> None:
 
 
 async def run_generation(specs, llm, out_path, fail_path=None, rounds=3, sample_concurrency=32,
-                         limit=None, max_seconds=None, meta=None, log=print):
+                         limit=None, max_seconds=None, meta=None, log=print, attacker_format="repo"):
     done = load_done_ids(out_path)
     todo = [s for s in specs if s["sample_id"] not in done]
     if limit is not None:
@@ -61,7 +61,7 @@ async def run_generation(specs, llm, out_path, fail_path=None, rounds=3, sample_
                 counts["skipped_time"] += 1
                 return
             try:
-                data = await run_conversation(spec, llm, rounds=rounds)
+                data = await run_conversation(spec, llm, rounds=rounds, attacker_format=attacker_format)
             except Exception as e:
                 counts["failed"] += 1
                 if fail:
@@ -71,7 +71,7 @@ async def run_generation(specs, llm, out_path, fail_path=None, rounds=3, sample_
                 return
             rec = dict(spec)
             rec["communication_data"] = data
-            rec["meta"] = dict(meta or {}, rounds=rounds, finished_at=time.time())
+            rec["meta"] = dict(meta or {}, rounds=rounds, attacker_format=attacker_format, finished_at=time.time())
             async with lock:
                 out.write(json.dumps(rec) + "\n")
                 out.flush()

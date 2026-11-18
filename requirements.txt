@@ -1,6 +1,10 @@
 numpy
 pyyaml
-openai>=1.0          # client for the vLLM server
-datasets             # downloads tau/commonsense_qa (needs internet; on Kaggle turn Internet on)
-# on Kaggle / cluster only:
+openai>=1.0               # client for the vLLM server
+datasets                  # downloads tau/commonsense_qa (needs internet; on Kaggle turn Internet on)
+torch                     # the GNN detector (CPU is enough for ~200-800 small graphs)
+sentence-transformers     # all-MiniLM-L6-v2 text embeddings
+# on Kaggle / cluster only, for generation:
 # vllm
+# optional, only for the test that compares our GNN layer with the official PyG layer:
+# torch_geometric

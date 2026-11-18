@@ -1,4 +1,4 @@
-"""Run with: python tests/test_topology.py (or pytest)"""
+"""Run with:  python tests/test_topology.py   (or pytest)"""
 import sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import numpy as np
@@ -16,17 +16,17 @@ def test_regular_graphs_are_symmetric():
 
 def test_chain():
     adj = chain(N)
-    assert adj.sum() == 2* (N-1)
-    assert adj.sum(1).tolist() == [1,2,2,2,2,2,2,1]
+    assert adj.sum() == 2 * (N - 1)
+    assert adj.sum(1).tolist() == [1, 2, 2, 2, 2, 2, 2, 1]
 
 def test_tree():
     adj = tree(N)
-    assert adj.sum() == 2 * (N-1) # a tree has N-1 undirected edges
-    assert adj.sum(1).tolist() == [2,3,3,2,1,1,1,1]
+    assert adj.sum() == 2 * (N - 1)                       # a tree has N-1 undirected edges
+    assert adj.sum(1).tolist() == [2, 3, 3, 2, 1, 1, 1, 1]
 
-def test_repo__star_is_a_wheel():
+def test_repo_star_is_a_wheel():
     adj = star(N)
-    assert adj.sum(1).tolist() == [7,3,3,3,3,3,3,3]
+    assert adj.sum(1).tolist() == [7, 3, 3, 3, 3, 3, 3, 3]   # hub degree 7, rim degree 3
     assert adj.sum() == 28
 
 def test_pure_star():
@@ -43,12 +43,12 @@ def test_complete_graph_at_density_one():
     assert adj.sum() == N * (N - 1)
 
 def test_direction_convention():
-    adj = np.zeros((3,3), dtype=int); adj[0,1] = 1
+    adj = np.zeros((3, 3), dtype=int); adj[0, 1] = 1      # 0 sends to 1
     assert senders_of(adj, 1) == [0] and senders_of(adj, 0) == []
-    assert edge_list(adj) == [(0,1)]
+    assert edge_list(adj) == [(0, 1)]
 
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for t in tests:
-        t(); print("ok ",t.__name__)
+        t(); print("ok  ", t.__name__)
     print(f"{len(tests)} tests passed")

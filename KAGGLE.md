@@ -6,10 +6,14 @@ Goal: `data/raw/csqa_pi_train/conversations.jsonl` ready in the morning.
 ```
 python tests/test_topology.py
 python tests/test_conversation.py
-python scripts/generate.py --config configs/csqa_pi_train.yaml --mock --limit 12
-python scripts/inspect_conversations.py data/raw/csqa_pi_train/conversations.jsonl
-rm -rf data/raw          # delete the mock output so it never mixes with real data
+python tests/test_detector.py
+python tests/test_audit.py
+python scripts/generate.py --config configs/csqa_pi_train.yaml --mock --limit 12 --out-dir /tmp/mtp_mock
+python scripts/inspect_conversations.py /tmp/mtp_mock/conversations.jsonl
+rm -rf /tmp/mtp_mock
 ```
+`--out-dir` sends the fake-model output to a throw-away folder, so your real `data/` is never touched.
+**Never run `rm -rf data/raw`**: that is where your real conversations live.
 
 ## 1. Kaggle notebook setup
 * Accelerator: **GPU T4 x2** (vLLM needs compute capability >= 7.0, so avoid P100). Internet: **On**.
@@ -63,3 +67,13 @@ Check, in this order:
 python scripts/generate.py --config configs/csqa_pi_test.yaml --plan-only
 ```
 Writes `data/raw/csqa_pi_test/plan.jsonl` (60 setups: 3 attackers, 5 densities x 12, from the labelled validation split).
+
+## 6. After the conversations exist (can run on your laptop, no GPU needed)
+```
+python scripts/build_features.py --records data/raw/csqa_pi_train/conversations.jsonl \
+       --out data/features/csqa_pi_train_repo.pkl --mode repo
+python scripts/train_detector.py --config configs/detector.yaml
+python tests/test_detector.py          # sanity checks for the detector code
+```
+`--mode repo` is the main setting. Run it again with `--mode paper` (and `output_dir`/`features` changed in
+`configs/detector.yaml`) for the ablation that follows the paper's equations instead of the official code.

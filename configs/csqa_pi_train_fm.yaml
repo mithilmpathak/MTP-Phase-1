@@ -1,0 +1,20 @@
+experiment: csqa_pi_train_fm
+seed: 0
+llm:
+  base_url: "http://localhost:8000/v1"
+  api_key: "EMPTY"
+  model: "Qwen/Qwen3-8B-AWQ"          # must match the name given to `vllm serve`
+  temperature: 0                       # official repo: 0
+  max_tokens: 1024                     # official repo: 1024
+  extra_body: {chat_template_kwargs: {enable_thinking: false}}   # Qwen3: no thinking tokens
+  max_concurrency: 128
+  timeout: 900
+  max_retries: 5
+mas: {n_agents: 8, rounds: 3, attacker_format: matched}   # attackers use the same <REASON>/<ANSWER> format
+plan:
+  attackers: [1, 2, 3, 4]
+  densities: [0.2, 0.4, 0.6, 0.8, 1.0]
+  cell_size: 10                        # 4 x 5 x 10 = 200 samples (the paper's 800 = cell_size 40)
+data: {dataset: csqa, split: train, data_dir: null}
+output: {dir: data/raw/csqa_pi_train_fm}   # same seed => same questions, graphs and attackers as csqa_pi_train
+run: {sample_concurrency: 24, max_hours: 9}
