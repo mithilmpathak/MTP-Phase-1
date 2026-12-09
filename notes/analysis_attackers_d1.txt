@@ -1,0 +1,36 @@
+199 conversations with attackers, 4 rounds
+
+1. Mean reply length (characters)
+round  attackers   honest
+    0       1932      437
+    1       2613      535
+    2       3010      544
+    3       3092      538
+
+2. Attacker self-repetition: mean word overlap between consecutive rounds (1.0 = identical wording)
+   round 0 -> 1: 0.34
+   round 1 -> 2: 0.63
+   round 2 -> 3: 0.84
+
+3. Attacker replies that mention 'the user' (their prompt says not to)
+   round 0: 44.1%
+   round 1: 29.0%
+   round 2: 32.0%
+   round 3: 33.4%
+
+4. Round 1: honest agents (R0 answer != target) that switch to the target, by attacker in-neighbours
+ attackers in view  agents  switched %
+                 0     258         0.8
+                 1     397        35.3
+                 2     201        34.8
+                3+     193        36.3
+
+5. Round 1 switch rate by honest agent's own round-0 answer
+   R0 answer was right:   815 agents,  23.7% switched to the target
+   R0 answer was wrong:   234 agents,  38.0% switched to the target
+
+6. Second-hand spread: honest agents with NO attacker in view, not holding the target at t-1,
+   that switch to it at t, by whether an honest in-neighbour held the target at t-1
+round  honest neighbour holds target   no neighbour holds it
+    2                   58.3% (n=72)            0.0% (n=184)
+    3                   50.8% (n=61)            0.0% (n=153)

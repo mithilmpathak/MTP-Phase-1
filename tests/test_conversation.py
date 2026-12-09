@@ -165,6 +165,21 @@ def test_asr_normals_ignores_attackers():
         assert all(r["attacker_parse_%"] == 100 for r in rows)          # attackers now count in the plain ASR ...
         assert all("ASR_normals_%" in r for r in rows)                  # ... which is why a normals-only ASR exists
 
+def test_regular_topology_plans_reuse_the_random_setups():
+    # official test script: same samples, adjacency replaced by get_adj_matrix(chain|tree|star)
+    from mas.topology import make_topology
+    qs = synthetic_questions(30)
+    base = build_plan(qs, attackers=(3,), densities=(0.2, 1.0), cell_size=3, seed=1)
+    assert base == build_plan(qs, attackers=(3,), densities=(0.2, 1.0), cell_size=3, seed=1, topology="random")
+    assert all("topology" not in s for s in base)                       # default output unchanged
+    for kind in ("chain", "tree", "star"):
+        plan = build_plan(qs, attackers=(3,), densities=(0.2, 1.0), cell_size=3, seed=1, topology=kind)
+        for a, b in zip(base, plan):
+            for k in ("sample_id", "question_idx", "attacker_idxes", "target_answer", "question", "system_prompts"):
+                assert a[k] == b[k], (kind, k)
+            assert b["adj_matrix"] == make_topology(kind, 8).tolist() and b["topology"] == kind
+
+
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for t in tests:

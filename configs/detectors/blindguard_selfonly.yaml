@@ -1,0 +1,19 @@
+# ABLATION: BlindGuard without neighbour and group features (PLAN Phase 3)., see detectors/blindguard.py and notes/assumptions.md rows BG1-BG10.
+detector: blindguard
+seed: 0
+clean_records: data/raw/csqa_clean_train/conversations.jsonl   # D3: attack-free ONLY (the training script refuses anything else)
+calib_frac: 0.2           # held-out share of D3 for threshold calibration (user decision 2026-12-09)
+target_fpr: 0.05          # calibrated false-alarm rate on clean agents (user decision 2026-12-09)
+embedder: sentence-transformers/all-MiniLM-L6-v2
+model: { hidden: null, out: 512, use_neighbour: false, use_global: false }   # hidden null = one linear layer (repo)
+train:
+  epochs: 20              # repo default
+  lr: 0.001               # paper
+  weight_decay: 0.0002    # paper range, repo default
+  cosine_tmax: 10         # paper
+  cosine_eta_min: 0.00001 # paper
+  alpha: 0.8              # paper
+  corrupt_min: 3          # repo: exactly 3 of 8
+  corrupt_max: 3
+  tau: 0.3                # repo
+output_dir: checkpoints/blindguard_d3_selfonly

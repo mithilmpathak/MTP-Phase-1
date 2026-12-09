@@ -28,6 +28,8 @@ ap.add_argument("--hash-embedder", action="store_true", help="fake embeddings, d
 args = ap.parse_args()
 
 cfg = yaml.safe_load(open(args.config))
+if cfg.get("shuffle_edges") is not None:   # would silently evaluate a shuffled-edge checkpoint on real graphs
+    raise SystemExit("shuffled-edge checkpoints: use scripts/eval_auroc_rounds.py, which applies the same rewiring")
 records = load_jsonl(args.records)
 _, val_idx = split_indices([{"num_attackers": r.get("num_attackers"), "density": r.get("density")} for r in records],
                            cfg.get("val_frac", 0.2), cfg["seed"])

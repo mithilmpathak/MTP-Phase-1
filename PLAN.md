@@ -230,6 +230,16 @@ Decided by the user (Nov 17):
 - All detectors share one pipeline; no label or attacker information may reach a detector. The format-matched setting (D2) is the primary, leak-controlled setting; the official-style setting (D1) is kept to compare with the papers.
 - Memory attack is part of the paper and will be done after PI works end to end (Phase 4).
 
+Decided by the user (Dec 9):
+- Gates: one combined review (and one explain-back note) after BlindGuard and XG-Guard both have detection results; every change is logged in `notes/README.md` and `notes/assumptions.md` meanwhile.
+- Order: detectors first (BlindGuard, then XG-Guard, trained on D3, AUROC on D2), defended loop and test-set Kaggle runs after.
+- Calibration: D3 split 80/20 (train / calibration, stratified by density, seeded); target false-positive rate 5%.
+- Unsupervised detectors are evaluated on all 199 D2 conversations (never seen by them) plus the 40 conversations G-Safeguard was validated on, for a like-for-like table. Strict L4 (validation questions) comes with the test-set runs.
+
+- (Dec 9, later) The student added the BlindGuard and G-Safeguard papers (`papers/`) and cloned both official repos (`cloned/`). The BlindGuard repo is therefore opened before Phase 6: it is READ only where the paper is silent, never copied, and every convention taken from it is marked "repo" in `notes/assumptions.md`. The report must say so. Deadline: BlindGuard and XG-Guard finished within 2-3 days (end of week at most).
+
+- (Dec 9) XG-Guard is dropped from this project's scope: finish G-Safeguard and BlindGuard end to end instead (defended loop, test set, then memory attack). Target: end of this week.
+
 Still open:
 - The exact presentation day and audience.
 - How long one D1-size generation run (U) takes on Kaggle, to confirm the timeline.

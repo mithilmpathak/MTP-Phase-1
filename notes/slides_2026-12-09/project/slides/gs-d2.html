@@ -1,0 +1,15 @@
+<section id="gs-d2" class="alt">
+<div class="head">
+<p class="eyebrow">G-Safeguard on D2</p>
+<h2>Good scores, once the format shortcut is gone</h2>
+</div>
+<div class="row">
+<img class="chart in" src="/_blob/584a7085f15b99bc9fbd1d73b186f803" alt="AUROC by round on 40 D2 validation conversations. G-Safeguard: 0.90 after R0, about 0.97 after R1 to R3. Own-text probe over rounds 0 to t: 0.89 to 0.97. Own-text probe at round t: 0.88 to 0.93. Reply length 0.93 at R0 falling to 0.83. Answer outlier and raw-embedding outlier lower.">
+<div class="col" style="gap:40px;">
+<div class="stat"><p class="num">91.25%</p><p class="label">validation accuracy (D1: 98.75%)</p></div>
+<div class="stat"><p class="num">0.90 → 0.97</p><p class="label">AUROC after R0 → after R1–R3</p></div>
+<div class="stat warn"><p class="num">0.926</p><p class="label">reply length alone after R0: the GNN is not better there</p></div>
+</div>
+</div>
+<aside>All numbers on the 40 D2 validation conversations, one training seed. The green line is the key: a logistic regression on the agent’s own replies of rounds 0 to t, with no graph, comes within 0.01 to 0.02 of the GNN. That is the next slide.</aside>
+</section>

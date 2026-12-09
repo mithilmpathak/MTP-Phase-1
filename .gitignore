@@ -8,3 +8,6 @@ data/
 checkpoints/
 *:Zone.Identifier
 MANIFEST.sha256
+cloned/
+papers/
+2026-*-local-command-*.txt

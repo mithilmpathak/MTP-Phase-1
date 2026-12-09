@@ -5,6 +5,7 @@ Train the detector.
 import argparse, json, os, pathlib, pickle, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import torch, yaml
+from detectors.features import shuffle_senders
 from detectors.gat import MyGAT
 from detectors.trainer import fit, split_samples, evaluate
 
@@ -14,6 +15,10 @@ cfg = yaml.safe_load(open(ap.parse_args().config))
 
 torch.manual_seed(cfg["seed"])
 samples = pickle.load(open(cfg["features"], "rb"))
+shuffle = cfg.get("shuffle_edges")      # control (PLAN L7): {seed: k} rewires senders; absent = the real graph
+if shuffle is not None:
+    samples = [shuffle_senders(s, shuffle["seed"]) for s in samples]
+    print(f"shuffled-edge control: senders rewired with seed {shuffle['seed']}")
 train_set, val_set = split_samples(samples, cfg.get("val_frac", 0.2), cfg["seed"])
 print(f"{len(train_set)} train graphs, {len(val_set)} validation graphs")
 

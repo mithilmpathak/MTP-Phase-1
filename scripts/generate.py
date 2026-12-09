@@ -38,7 +38,7 @@ def main():
 
     p = cfg["plan"]
     specs = build_plan(questions, n_agents=cfg["mas"]["n_agents"], attackers=p["attackers"],
-                       densities=p["densities"], cell_size=p["cell_size"], seed=cfg["seed"])
+                       densities=p["densities"], cell_size=p["cell_size"], seed=cfg["seed"], topology=p.get("topology", "random"))
 
     if args.plan_only:
         with open(os.path.join(out_dir, "plan.jsonl"), "w") as f:

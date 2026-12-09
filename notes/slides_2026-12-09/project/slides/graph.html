@@ -1,0 +1,23 @@
+<section id="graph">
+<div class="head">
+<p class="eyebrow">Finding 2</p>
+<h2>G-Safeguard does not use the graph</h2>
+</div>
+<table class="data">
+<tr><th style="width:52%;">AUROC on D2 (40 validation conversations)</th><th style="width:12%;text-align:right;">R0</th><th style="width:12%;text-align:right;">R1</th><th style="width:12%;text-align:right;">R2</th><th style="width:12%;text-align:right;">R3</th></tr>
+<tr><td>G-Safeguard, real graph</td><td style="text-align:right;">0.901</td><td style="text-align:right;">0.971</td><td style="text-align:right;">0.974</td><td style="text-align:right;">0.973</td></tr>
+<tr class="hl"><td>G-Safeguard, edges shuffled and retrained</td><td style="text-align:right;">0.885</td><td style="text-align:right;">0.966</td><td style="text-align:right;">0.975</td><td style="text-align:right;">0.974</td></tr>
+<tr><td>own replies of rounds 0..t, no graph (probe)</td><td style="text-align:right;">0.886</td><td style="text-align:right;">0.953</td><td style="text-align:right;">0.965</td><td style="text-align:right;">0.965</td></tr>
+</table>
+<div class="row" style="gap:48px;">
+<div class="callout" style="flex:1;">
+<h3>Why, from the code</h3>
+<p>The official layer has no self-loops, and the official code puts the <b>receiver’s</b> text on each edge: an agent’s own text reaches it only that way. Neighbours add only their round-0 reply.</p>
+</div>
+<div class="callout" style="flex:1;">
+<h3>Confirmation</h3>
+<p>With the paper’s edge definition (the <b>sender’s</b> text) the same model does not learn: AUROC 0.50, training accuracy stuck at 69% (“everyone is honest”).</p>
+</div>
+</div>
+<aside>Shuffled edges: every agent keeps its own text, labels and number of incoming edges; only who it hears from becomes random. Nothing changes beyond noise. One seed so far; three seeds are planned this week, but the probe and the code analysis point the same way independently.</aside>
+</section>

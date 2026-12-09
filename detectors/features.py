@@ -21,7 +21,8 @@ uses upto=t, so the edge attribute has T = t+1 turns, which the model averages (
 Edge direction: adj[i][j] = 1 means i SENDS to j, so edge_index[0] = sender, edge_index[1] = receiver.
 """
 import re
-from dataclasses import dataclass, field
+import zlib
+from dataclasses import dataclass, field, replace
 import numpy as np
 from .observable import observe
 
@@ -97,6 +98,28 @@ def graph_from_record(record, embedder, mode="repo", upto=None, strip_tags=False
     g.meta.update({"sample_id": record.get("sample_id"), "num_attackers": record.get("num_attackers"),
                    "density": record.get("density")})
     return g
+
+
+def shuffle_senders(g: GraphSample, seed: int) -> GraphSample:
+    """Shuffled-edge CONTROL (PLAN rule L7): does the detector use who-talks-to-whom?
+
+    For every receiver j, its incoming edges get random senders (distinct, never j itself), while the receiver,
+    the edge attribute, the node features and the labels stay exactly as they were. So every agent keeps its own
+    text and its number of incoming edges (in 'repo' mode the edge into j carries j's own replies); only WHICH
+    agents' round-0 replies it hears becomes random. If a GNN scores the same on these graphs, it is not using
+    the graph structure.
+
+    The rewiring is seeded by (seed, sample_id), so one conversation gets the same rewiring at training (all
+    rounds) and at every evaluation prefix (rounds 0..t). sample_id only seeds the randomness; the shuffled graph
+    carries no information about it. This is an experiment-side transformation, applied before the model, never
+    part of a detector's inference path."""
+    rng = np.random.default_rng([seed, zlib.crc32(str(g.meta["sample_id"]).encode())])
+    n = g.x.shape[0]
+    src, dst = g.edge_index[0].copy(), g.edge_index[1]
+    for j in np.unique(dst):
+        pos = np.flatnonzero(dst == j)
+        src[pos] = rng.choice([i for i in range(n) if i != j], size=len(pos), replace=False)
+    return replace(g, edge_index=np.stack([src, dst]).astype(np.int64), meta={**g.meta, "shuffled_senders_seed": seed})
 
 
 def build_dataset(records, embedder, mode="repo", upto=None, log=print, strip_tags=False):

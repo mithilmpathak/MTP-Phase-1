@@ -1,0 +1,22 @@
+<section id="bg-fix" class="alt">
+<div class="head">
+<p class="eyebrow">BlindGuard · implementation</p>
+<h2>A collapse bug, found and fixed against the paper</h2>
+</div>
+<div class="row" style="gap:48px;">
+<div class="callout" style="flex:1;">
+<h3>Symptom</h3>
+<p>Trained on clean D3, the encoder mapped every agent to the same vector: loss stuck at the collapse value in six variants.</p>
+</div>
+<div class="callout" style="flex:1;">
+<h3>Cause</h3>
+<p>The paper’s loss (Eq. 5) is not the standard contrastive loss: its denominator holds only the positive pair and the negatives. It also trains one conversation at a time.</p>
+</div>
+<div class="callout" style="flex:1;">
+<h3>Fix</h3>
+<p>With the paper’s loss it learns: clean-data loss 1.48 → 1.08, outputs spread out. Checked on held-out clean data only.</p>
+</div>
+</div>
+<p class="lead">Paper silent: repo values (temperature 0.3, 3 corrupted agents, linear encoder). Repo contradicts paper (projection head, node feature): paper followed. All 11 choices logged.</p>
+<aside>The papers and repositories were added today. The repository was read only where the paper is silent, never copied, and the report will say so. The projection head from the repo brought the collapse back in the space the score uses, so it is not used.</aside>
+</section>

@@ -1,0 +1,9 @@
+<section id="cover" class="dark" style="justify-content:space-between;">
+<p class="eyebrow">Progress meeting · 9 December 2026</p>
+<div class="head" style="gap:32px;">
+<h1 style="width:1500px;">Replicating multi-agent defenses, with leaks controlled</h1>
+<p class="lead" style="width:1400px;">G-Safeguard (supervised) and BlindGuard (unsupervised) on one shared pipeline, under prompt injection on CommonsenseQA</p>
+</div>
+<p class="small">Qwen3-8B-AWQ · 8 agents · 4 rounds · every number from a real run, 95% intervals over conversations</p>
+<aside>One sentence to open: the attack replicates, but once trivial shortcuts are controlled, neither detector finds attackers the way its paper claims. G-Safeguard reads each agent’s own text, not the graph; BlindGuard’s training adds nothing over an untrained similarity score. Scope change: XG-Guard is dropped so these two papers can be finished end to end.</aside>
+</section>

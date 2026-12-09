@@ -1,0 +1,15 @@
+<section id="bg-result">
+<div class="head">
+<p class="eyebrow">Finding 3 · BlindGuard on all 199 D2 conversations</p>
+<h2>BlindGuard = an untrained similarity score</h2>
+</div>
+<div class="row">
+<img class="chart in" src="/_blob/276393bd6ea6ba38fc7261e5b26d4ebb" alt="AUROC by round on 40 D2 validation conversations. G-Safeguard about 0.90 to 0.97. BlindGuard, its self-only ablation and the raw-embedding outlier all about 0.80 after R0, near 0.50 after R1 and about 0.60 after R2 and R3.">
+<div class="col" style="gap:40px;">
+<div class="stat"><p class="num">0.798 = 0.798</p><p class="label">BlindGuard vs raw embeddings with no training, after R0; later rounds differ by ≤ 0.02</p></div>
+<div class="stat warn"><p class="num">0.52</p><p class="label">after R1: near chance, as persuaded honest agents start to sound like attackers</p></div>
+<div class="stat warn"><p class="num">13% not 5%</p><p class="label">false alarms on attacked data with the threshold set for 5% on clean data</p></div>
+</div>
+</div>
+<aside>Trained on 160 clean D3 conversations, threshold calibrated on the other 40, evaluated once on all 199 D2 conversations it never saw; the chart shows the 40 shared with G-Safeguard. Neighbour and group features add at most 0.02. The paper’s appendix reports a clear gain over this raw baseline; we do not see one. One training seed so far.</aside>
+</section>

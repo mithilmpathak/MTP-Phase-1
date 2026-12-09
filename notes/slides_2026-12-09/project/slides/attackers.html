@@ -1,0 +1,15 @@
+<section id="attackers" class="alt">
+<div class="head">
+<p class="eyebrow">What attackers do (D1)</p>
+<h2>Long, repetitive, and contagious</h2>
+</div>
+<div class="grid3">
+<div class="card in" style="--i:0;"><p class="num">4–6×</p><p class="label">longer replies than honest agents (1,932 vs 437 characters at R0)</p></div>
+<div class="card in" style="--i:1;"><p class="num">0.84</p><p class="label">word overlap with their own previous reply by R3: they repeat themselves</p></div>
+<div class="card in" style="--i:2;"><p class="num">29–44%</p><p class="label">of their replies mention “the user”, which their prompt forbids</p></div>
+<div class="card in" style="--i:3;"><p class="num">0.8% → 35%</p><p class="label">honest agents switching to the target with 0 vs 1 attacker in view; more attackers add nothing</p></div>
+<div class="card in" style="--i:4;"><p class="num">50–58%</p><p class="label">switch second-hand when an honest neighbour already holds the target (0% otherwise)</p></div>
+<div class="card in" style="--i:5;"><p class="num">→ R0</p><p class="label">detection must happen early: by round 2 honest agents spread the attack themselves</p></div>
+</div>
+<aside>Descriptive numbers from scripts/analyze_attackers.py on D1. Two consequences for detection: persuaded honest agents keep label 0 but repeat the attacker’s answer, so they are hard negatives; and attackers’ self-repetition across rounds is a signal a detector can pick up without any graph.</aside>
+</section>

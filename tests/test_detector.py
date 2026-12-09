@@ -9,7 +9,7 @@ from mas.data import synthetic_questions
 from mas.llm import MockLLM
 from mas.plan import build_plan
 from detectors.embedder import HashEmbedder
-from detectors.features import graph_from_record, graph_from_observation, labels_from_record, utterance_tensor, build_dataset
+from detectors.features import graph_from_record, graph_from_observation, labels_from_record, utterance_tensor, build_dataset, shuffle_senders
 from detectors.observable import HIDDEN_FIELDS, Observation, observe
 from detectors.gat import EdgeGATLayer, MyGAT, group_softmax
 from detectors.trainer import collate, evaluate, fit, split_samples
@@ -196,6 +196,43 @@ def test_inference_graph_has_no_labels_and_collate_accepts_it():
     assert g.y is None
     x, y, ei, ea = collate([g])
     assert float(y.sum()) == 0.0 and x.shape[0] == len(RECS[2]["adj_matrix"])
+
+def _edges(g):
+    return {(int(i), int(j)) for i, j in g.edge_index.T}
+
+
+def test_shuffle_senders_keeps_everything_but_who_sends():
+    emb = HashEmbedder()
+    for rec in RECS[:20]:
+        g = graph_from_record(rec, emb, "repo", upto=2)
+        s = shuffle_senders(g, seed=0)
+        assert np.array_equal(s.edge_index[1], g.edge_index[1])            # same receivers, same edge order
+        assert np.array_equal(s.edge_attr, g.edge_attr)                    # same text on every edge
+        assert np.array_equal(s.x, g.x) and np.array_equal(s.y, g.y)       # same node features and labels
+        assert (s.edge_index[0] != s.edge_index[1]).all()                  # no self-loops
+        assert len(_edges(s)) == s.edge_index.shape[1]                     # no duplicate edges
+        assert g.edge_index.shape == s.edge_index.shape                    # same number of edges
+        assert s.meta["shuffled_senders_seed"] == 0 and "shuffled_senders_seed" not in g.meta   # input untouched
+
+
+def test_shuffle_senders_is_deterministic_and_actually_shuffles():
+    emb = HashEmbedder()
+    dense = [graph_from_record(r, emb, "repo") for r in RECS if 0.4 <= r["density"] <= 0.6][:10]
+    changed = 0
+    for g in dense:
+        a, b = shuffle_senders(g, seed=0), shuffle_senders(g, seed=0)
+        assert np.array_equal(a.edge_index, b.edge_index)                  # same seed + same conversation = same graph
+        # the shuffle depends on the conversation (sample_id), not on the round prefix, so training graphs (all
+        # rounds) and evaluation graphs (rounds 0..t) of one conversation get the same rewiring
+        rec = next(r for r in RECS if r["sample_id"] == g.meta["sample_id"])
+        g0 = graph_from_record(rec, emb, "repo", upto=0)
+        assert np.array_equal(shuffle_senders(g0, seed=0).edge_index, a.edge_index)
+        changed += _edges(a) != _edges(g)
+    assert changed >= 8                                                     # rewiring really changes the graphs
+    g = dense[0]
+    assert any(not np.array_equal(shuffle_senders(g, seed=0).edge_index, shuffle_senders(g, seed=k).edge_index)
+               for k in range(1, 5))                                       # other seeds give other graphs
+
 
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]

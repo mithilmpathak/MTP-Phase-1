@@ -1,0 +1,14 @@
+<section id="summary" class="dark">
+<div class="head">
+<p class="eyebrow">Summary</p>
+<h2>Once shortcuts are controlled, the reported detection does not hold up</h2>
+</div>
+<div class="col" style="gap:28px;">
+<div class="finding in" style="--i:0;"><p class="n">1</p><p>The attack replicates, but its strength depends heavily on how attackers write: 60% vs 24% of honest agents adopt the target by R3.</p></div>
+<div class="finding in" style="--i:1;"><p class="n">2</p><p>The official setup has a format shortcut: a one-line rule scores 100%, above the supervised detector.</p></div>
+<div class="finding in" style="--i:2;"><p class="n">3</p><p>G-Safeguard detects from each agent’s own text, delivered by an implementation detail; shuffled edges change nothing.</p></div>
+<div class="finding in" style="--i:3;"><p class="n">4</p><p>BlindGuard’s learned encoder does not beat the untrained similarity score, and works only before persuasion starts.</p></div>
+</div>
+<p class="small">Caveats: one model (Qwen3-8B), one training seed, detection measured on D2; final numbers come from the defended runs on the test set.</p>
+<aside>This is the framing to check with the guide (question 3): the contribution is a controlled replication showing where the reported success comes from.</aside>
+</section>

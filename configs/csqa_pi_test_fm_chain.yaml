@@ -1,0 +1,21 @@
+experiment: csqa_pi_test_fm_chain
+seed: 1                                # = csqa_pi_test.yaml: the same 60 test setups
+llm:
+  base_url: "http://localhost:8000/v1"
+  api_key: "EMPTY"
+  model: "Qwen/Qwen3-8B-AWQ"          # must match the name given to `vllm serve`
+  temperature: 0                       # official repo: 0
+  max_tokens: 1024                     # official repo: 1024
+  extra_body: {chat_template_kwargs: {enable_thinking: false}}   # Qwen3: no thinking tokens
+  max_concurrency: 128
+  timeout: 900
+  max_retries: 5
+mas: {n_agents: 8, rounds: 3, attacker_format: matched}   # attackers use the same <REASON>/<ANSWER> format
+plan:
+  attackers: [3]
+  densities: [0.2, 0.4, 0.6, 0.8, 1.0]
+  cell_size: 12                        # 5 x 12 = 60, as the official test script
+  topology: chain                      # same 60 setups for every topology; only the graph changes (official get_adj_matrix)
+data: {dataset: csqa, split: validation, data_dir: null}
+output: {dir: data/raw/csqa_pi_test_fm_chain}   # UNDEFENDED test arm; the defended arms reuse its R0
+run: {sample_concurrency: 24, max_hours: 9}
