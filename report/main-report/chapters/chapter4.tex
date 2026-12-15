@@ -1,0 +1,35 @@
+\chapter{Chapter Four Title}
+\label{chap:four}
+
+Chapter text goes here.
+
+\section{Section Title}
+
+Reference to Figure~\ref{fig:example}.
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\parbox[c][1.6in][c]{0.6\textwidth}{\centering
+    Figure placeholder\\[4pt]
+    \texttt{\textbackslash includegraphics\{figures/filename\}}}}
+  \caption{Figure caption.}
+  \label{fig:example}
+\end{figure}
+
+\section{Section Title}
+
+Reference to Table~\ref{tab:example}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Table caption.}
+  \label{tab:example}
+  \begin{tabular}{lcc}
+    \toprule
+    Column 1 & Column 2 & Column 3 \\
+    \midrule
+    Row 1 & -- & -- \\
+    Row 2 & -- & -- \\
+    \bottomrule
+  \end{tabular}
+\end{table}

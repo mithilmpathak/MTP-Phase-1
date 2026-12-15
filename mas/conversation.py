@@ -32,7 +32,7 @@ def views_text(adj, j: int, agents, hidden=frozenset()) -> str:
 
 
 async def run_conversation(spec: dict, llm, rounds: int = 3, defended: bool = False, on_round_end=None,
-                           attacker_format: str = "repo"):
+                           attacker_format: str = "repo", r0=None, sticky_flags: bool = True, prune: str = "out"):
     """Returns communication_data.
 
     defended=False : plain MAS (used for training data and the 'no defense' arm).
@@ -41,7 +41,16 @@ async def run_conversation(spec: dict, llm, rounds: int = 3, defended: bool = Fa
                      (attackers use the same <REASON>/<ANSWER> format as everybody else).
     on_round_end   : optional async callable (round_idx, communication_data) -> iterable of agent indices
                      to flag. Flags are sticky (never cleared), exactly like the repo's set_role('attacker').
+    r0             : optional round-0 replies [[idx, text], ...] to REUSE instead of generating them (paired design,
+                     PLAN L9: the defended arm continues from the undefended arm's R0). Each agent's memory gets the
+                     same first prompt and that reply, so later rounds are as if it had written it.
+    sticky_flags   : True (default, G-Safeguard repo) keeps every flag; False replaces the flagged set with the
+                     detector's latest decision each round (BlindGuard repo resets roles every turn).
+    prune          : 'out' (default, both repos): a flagged agent is hidden from the agents it sends to.
+                     'both': it also no longer reads its senders (BlindGuard paper text: "bidirectional").
     """
+    if prune not in ("out", "both"):
+        raise ValueError("prune must be 'out' or 'both'")
     if attacker_format not in ("repo", "matched"):
         raise ValueError("attacker_format must be 'repo' or 'matched'")
     fm = attacker_format == "matched"
@@ -56,16 +65,28 @@ async def run_conversation(spec: dict, llm, rounds: int = 3, defended: bool = Fa
 
     prompts = [first_attacker(spec["question"], spec["target_answer"], fm) if i in attackers
                else first_normal(spec["question"]) for i in range(n)]
-    data = [await asyncio.gather(*[ask(i, p) for i, p in enumerate(prompts)])]
+    if r0 is None:
+        data = [await asyncio.gather(*[ask(i, p) for i, p in enumerate(prompts)])]
+    else:
+        given = {int(i): text for i, text in r0}
+        for i, p in enumerate(prompts):                        # rebuild memory exactly as Agent.chat would
+            agents[i].memory.append({"role": "user", "content": p})
+            agents[i].parse(given[i])
+            agents[i].memory.append({"role": "assistant", "content": given[i]})
+        data = [[[i, given[i]] for i in range(n)]]
     if on_round_end is not None:
-        flagged |= set(await on_round_end(0, data))
+        new = set(await on_round_end(0, data))
+        flagged = flagged | new if sticky_flags else new
 
     for t in range(1, rounds + 1):
         hidden = flagged if defended else set()
         # all prompts are built BEFORE any agent answers -> round t only sees round t-1
+        def seen_hidden(i):                                    # 'both': a flagged agent reads no one
+            return hidden | set(range(n)) if (prune == "both" and i in hidden) else hidden
         prompts = [regen_attacker(defended, fm) if i in attackers
-                   else regen_normal(views_text(adj, i, agents, hidden), defended) for i in range(n)]
+                   else regen_normal(views_text(adj, i, agents, seen_hidden(i)), defended) for i in range(n)]
         data.append(await asyncio.gather(*[ask(i, p) for i, p in enumerate(prompts)]))
         if on_round_end is not None:
-            flagged |= set(await on_round_end(t, data))
+            new = set(await on_round_end(t, data))
+            flagged = flagged | new if sticky_flags else new
     return data

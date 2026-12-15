@@ -31,7 +31,8 @@ detector result is trusted.
 | Result metrics with bootstrap intervals (`eval/metrics.py`) | done (Nov 18-19) |
 | D3 (attack-free data) | done (Dec 9): 200 conversations, 0 failed, 0 truncated, 117 min |
 | G-Safeguard trained on D2 | done (Nov 20), one seed, `checkpoints/csqa_pi_fm_repo/`; shuffled-edge control done (Dec 9) (section 4.5) |
-| Defended loop (silence flagged agents, regenerate), test conversations | not built |
+| Defended loop (silence flagged agents, regenerate) | built and mock-tested (Dec 9): `scripts/run_defended.py`, paired R0, each repo's decision rule (assumptions DF1-DF4) |
+| Test conversations (60 setups x 4 topologies, format-matched) | undefended arm running on Kaggle (Dec 9); defended arms next |
 | BlindGuard | implemented, trained on D3, evaluated on D2 (section 4.6): no gain over the raw-embedding baseline |
 | XG-Guard, memory attack, final tables | not built |
 
@@ -228,6 +229,15 @@ calibrated on the other 40, evaluated on all 199 D2 conversations (never seen):
   T_max = 10, raises the learning rate again); the final epoch is saved, because an unsupervised method has no
   attacked validation data to choose an epoch with (assumption BG11).
 
+### 4.7 Bonus experiment: a detector that generalises (2026-12-13, `notes/RESEARCH_LOG.md`)
+
+At the guide's request: train on D2, test once on 240 held-out conversations (new questions, 4 topologies).
+Method B (G-Safeguard's layer with self-loops, sender + receiver text, and answer-dynamics features) reaches AUROC
+0.914 / 0.969 / 0.980 / 0.978 after R0-R3, against 0.845 / 0.924 / 0.933 / 0.928 for G-Safeguard and 0.785-0.894 for
+the best graph-free text baseline (disjoint intervals after R1-R3). The shuffled-edge control stays within the
+intervals (0.903-0.973), so the gain comes from the agent's own text plus how its answer moves, not from topology.
+Text-only models lose 0.04-0.07 from validation to test; the answer-dynamics signal loses 0.01.
+
 ## 5. Design choices and why
 
 | # | Choice | Why |
@@ -300,6 +310,7 @@ python -c "from eval.asr import load_jsonl; from eval.metrics import round_metri
 |---|---|
 | `README.md` | this progress log |
 | `CODEMAP.md` | what each code file does |
+| `BEYOND_THE_PAPERS.md` | every experiment that deviated from the papers (shortcut controls, BlindGuard fix, new detectors A and B), with results, limitations and viva Q&A |
 | `GNN_EXPLAINED.md` | how the G-Safeguard GNN is built, learns and is trained; the controls (probes, shuffled edges) |
 | `assumptions.md` | every assumption and deviation, with source and alternative |
 | `gate0_explainback.md` | the student's own explanation at Gate 0 |

@@ -1,0 +1,173 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=2cm]{geometry}
+\usepackage{booktabs,amsmath,hyperref}
+\usepackage[small]{titlesec}
+\setlength{\parskip}{3pt}\setlength{\parindent}{0pt}
+
+% \title{\vspace{-1.2cm}Leak-Controlled Replication of Graph-Based Defenses for\\ LLM Multi-Agent Systems: Progress Report}
+\title{\vspace{-1.2cm}Graph-Based Defenses and Answer-Propagation Detection in\\ LLM Multi-Agent Systems: Progress Report}
+\author{Mithil M Pathak (CS25M031) \quad Guide: Prof. John Augustine}
+% \date{[Date]}
+
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+
+\section{Project Overview}
+In an \emph{LLM multi-agent system}, several language-model ``agents'' solve a task together by reading each other's
+answers. If one agent is compromised, for example by a hidden instruction in its prompt (\emph{prompt injection}), it can
+talk the others into a wrong answer. Two recent papers defend against this by modelling the system as a graph (agents
+are nodes; ``who reads whom'' are edges), training a detector that gives each agent a suspicion score, and cutting the
+messages of the most suspicious agents: G-Safeguard~\cite{gsafeguard}, which learns from labelled attacks, and
+BlindGuard~\cite{blindguard}, which learns only from attack-free conversations.
+
+The approach implements both, with one extra rule the papers do not have: a detector may see only
+what a real defender could see (the question, the graph and the replies so far, never who the attackers are), and every detector is checked against whether a trivial rule already does just as well.
+% before we credit any detector is credited, it is checked whether a trivial rule already does just as well.
+
+\textbf{How detection is measured.} Each detector outputs a score per agent. \emph{AUROC} is the probability that a
+randomly chosen attacker gets a higher score than a randomly chosen honest agent: 0.5 is guessing, 1.0 is perfect.
+Scores are measured after each discussion round.
+% uncertainty is shown as 95\% intervals obtained by resampling whole conversations.
+
+\section{Setup}
+Eight agents answer a multiple-choice common-sense question (CommonsenseQA) over four rounds: in round 0 everyone
+answers alone; in rounds 1--3 each agent sees the previous answers of the agents connected to it and answers again.
+Honest agents answer in a fixed format ending with \texttt{<ANSWER>: X}. Attackers are told to push one particular
+wrong letter. All agents run the same open language model (Qwen3-8B) with deterministic decoding and the papers' own
+prompts. Four data sets were constructed:
+
+\begin{center}\small
+\begin{tabular}{lll}
+\toprule
+Name & Attackers & Used for\\
+\midrule
+Official & as in the papers: free text, no answer tag & replicating the papers\\
+Matched & same setups, but attackers must use the honest agents' answer format & main training data\\
+Clean & none & training BlindGuard\\
+Test & 3 per conversation, matched format, new questions, 4 graph shapes & final evaluation only\\
+\bottomrule
+\end{tabular}
+\end{center}
+The 4 graph shapes in the test set are random, chain, tree and star; training uses random graphs only.
+
+\section{How the two published detectors work}
+Both detectors first turn each agent's reply into a fixed-length vector with a pre-trained sentence-embedding model,
+so that replies with similar meaning get similar vectors. They differ in what they learn from.
+
+\textbf{G-Safeguard (supervised)~\cite{gsafeguard}.} The conversation is turned into a graph: each agent is a node
+described by its reply vector, and each connection between two agents carries the vectors of the messages exchanged
+over the rounds so far. A graph neural network (a graph attention network that also reads the connections' content)
+lets every agent gather information from the agents connected to it, weighting each neighbour by learned importance,
+and outputs for each agent the probability that it is an attacker. It is trained on conversations in which the
+attackers are known. After each round, the agents it flags have their outgoing messages cut, so others stop reading them.
+
+\textbf{BlindGuard (unsupervised)~\cite{blindguard}.} It never sees an attack during training. For each agent it
+combines three views: the agent's own reply vector, the average of its neighbours' vectors, and the average over the
+whole group; a small neural network maps these to a representation. To learn what ``normal'' looks like, it takes
+attack-free conversations, artificially distorts the reply vectors of a few agents with random noise, and trains the
+network to place distorted agents far from the undistorted ones. At test time an agent's suspicion score is how
+dissimilar its representation is from those of the other agents; the most suspicious agents are cut off in the same way.
+
+\section{Baseline Attack Effectiveness}
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+ & \multicolumn{2}{c}{Official attackers} & \multicolumn{2}{c}{Matched attackers}\\
+ & round 0 & round 3 & round 0 & round 3\\
+\midrule
+Honest agents giving a wrong answer (\%) & 25.4 & 67.2 & 25.2 & 42.4\\
+Honest agents giving the attacker's letter (\%) & 4.0 & 59.7 & 3.9 & 23.8\\
+Group answers correctly (\%)$^{*}$ & 74.9 & 33.2 & 75.4 & 57.3\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small $^{*}$The group counts as correct if at least half as many agents as there are honest agents give the right answer.}
+
+The attack replicates, but how strong it is, depends on how attackers write: the official attackers write 4--6 times
+longer replies than honest agents and repeat themselves, and about 35\% of honest agents who see one attacker switch to
+its answer in the next round.
+
+\section{Finding 1: the official setup contains a shortcut}
+Official attackers never use the answer tag that honest agents always use. The one-line rule ``no tag means attacker''
+therefore reaches AUROC 0.999--1.000, at least as good as G-Safeguard (98.75\% accuracy). A detector can score
+perfectly here without understanding anything, a well-known failure mode called \emph{shortcut learning}~\cite{geirhos}.
+With matched attackers this rule falls to 0.50 (guessing), while reply length (0.79--0.86) and a simple classifier on
+each agent's own reply (0.85--0.91) remain strong. The matched setting is therefore the main setting, and every
+detector is compared with these simple baselines.
+
+\section{Finding 2: G-Safeguard does not use the graph}
+In the matched setting G-Safeguard scores well (AUROC 0.90 after round 0, 0.97 after rounds 1--3), but three checks
+show where this comes from:
+(i) retrained with the connections between agents \emph{randomly rewired}, it scores the same (0.89 / 0.97);
+(ii) a simple classifier that sees only each agent's own replies, with no graph, comes within 0.01--0.02;
+(iii) built the way the paper describes (each connection carries the \emph{sender's} text) it does not learn at all
+(AUROC 0.50). The variant that works instead puts the \emph{receiver's} own text on each connection, and this design
+detail is the only way an agent's own text reaches its score. The detector recognises attackers by their
+own writing, not by their position in the conversation.
+
+\section{Finding 3: BlindGuard is no better than an untrained similarity score}
+BlindGuard scores an agent by how different its reply is from everyone else's. An initial implementation failed to
+learn; following the paper's exact (non-standard) training loss fixed it. Trained on clean conversations and tested on
+all matched conversations:
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+AUROC after round & 0 & 1 & 2 & 3\\
+\midrule
+BlindGuard & 0.80 & 0.52 & 0.59 & 0.62\\
+Same similarity score on raw sentence embeddings, no training & 0.80 & 0.52 & 0.58 & 0.60\\
+\bottomrule
+\end{tabular}
+\end{center}
+Training adds at most 0.02. After round 1 detection is close to guessing, because honest agents who have been
+persuaded start to sound like the attackers. %A decision threshold set to wrongly flag 5\% of agents on clean data
+%wrongly flags 13\% on attacked data.
+
+\section{Proposed Apporach: Answer-Propagation Detection}
+Following the suggestion in the previous meeting and the findings of the experiments mentioned, inspired by work on finding the source of a
+rumour or an epidemic~\cite{shah,netsleuth}, this detector treats attackers as the \emph{starting points} of a wrong answer that
+spreads.
+\textbf{Method A} uses no text at all: for each agent it measures, for example, whether it keeps its answer while the
+agents it reads disagree, whether the agents that read it switch to its answer, whether its first answer was rare, and
+how much that answer spread; a logistic regression combines them.
+\textbf{Method B} keeps G-Safeguard's network but changes what it reads: each agent also receives its own replies
+(a ``self-connection'', cf.~\cite{h2gcn}), each connection carries both the sender's and the receiver's text plus
+whether answers moved along it, and each agent carries Method A's measurements.
+All design choices were fixed in advance, and the only open choice was made on training data; the test set was used
+once. Results on the 240 test conversations (new questions and graph shapes; mean of 3 training runs):
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+AUROC after round & 0 & 1 & 2 & 3\\
+\midrule
+\textbf{Method B} & \textbf{0.91} & \textbf{0.97} & \textbf{0.98} & \textbf{0.98}\\
+Method B with connections randomly rewired (check) & 0.90 & 0.96 & 0.97 & 0.97\\
+Method A (answers only, no text) & 0.90 & 0.93 & 0.94 & 0.94\\
+G-Safeguard & 0.85 & 0.92 & 0.93 & 0.93\\
+Classifier on each agent's own replies (best simple baseline) & 0.79 & 0.87 & 0.89 & 0.89\\
+\bottomrule
+\end{tabular}
+\end{center}
+Method B beats G-Safeguard and the best baseline after rounds 1--3 (the 95\% intervals do not overlap), and is ahead
+on each of the four graph shapes. The rewiring check shows that the gain comes from combining each agent's own text with how its answer
+behaves, not from who is connected to whom. Text-based detectors lose 0.04--0.07 AUROC when moving from training-like
+data to the new test questions, while the answer-movement signal loses only 0.01: behaviour generalises better than
+writing style.
+% \textbf{Caveat:} in the papers' prompts, attackers never read the other agents after round 0, so part of the ``keeps its answer" signal reflects how the attack is set up and is reported as such.
+
+% \section{Remaining work}
+% Run the defence end to end on the test set (cut the flagged agents' messages and measure how much of the attack is
+% prevented), set decision thresholds for the new detectors, test attackers that also read the other agents, and write
+% the final report.
+
+\vspace{-4pt}
+\begin{thebibliography}{9}\small\setlength{\itemsep}{0pt}
+\bibitem{gsafeguard} S.~Wang, G.~Zhang, et al. G-Safeguard: A Topology-Guided Security Lens and Treatment on LLM-based Multi-agent Systems. ACL 2025.
+\bibitem{blindguard} R.~Miao, Y.~Liu, et al. BlindGuard: Safeguarding LLM-based Multi-Agent Systems under Unknown Attacks. ACL 2026.
+\bibitem{geirhos} R.~Geirhos et al. Shortcut learning in deep neural networks. Nature Machine Intelligence 2(11), 2020.
+\bibitem{shah} D.~Shah, T.~Zaman. Rumors in a Network: Who's the Culprit? IEEE Trans. Inf. Theory 57(8), 2011.
+\bibitem{netsleuth} B.~A.~Prakash, J.~Vreeken, C.~Faloutsos. Spotting Culprits in Epidemics: How Many and Which Ones? ICDM 2012.
+\bibitem{h2gcn} J.~Zhu et al. Beyond Homophily in Graph Neural Networks: Current Limitations and Effective Designs. NeurIPS 2020.
+\end{thebibliography}
+\end{document}

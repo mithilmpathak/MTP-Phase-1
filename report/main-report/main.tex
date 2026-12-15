@@ -1,0 +1,48 @@
+%% =========================================================================
+%%  MTP Phase 1 Report template
+%%  Department of Computer Science and Engineering, IIT Madras
+%%
+%%  Compile with:  pdflatex main  ->  bibtex main  ->  pdflatex main  ->  pdflatex main
+%%  (Overleaf does this automatically.)
+%% =========================================================================
+\documentclass{mtpreport}
+
+% ----------------------- Fill in your details -----------------------------
+\reporttitle{Report Title}
+\studentname{Mithil M Pathak}
+\rollnumber{CS25M031}
+\guidename{Dr.\ John Augustine}
+\guidedesignation{Professor}
+\submissionmonth{December 2026}
+% --------------------------------------------------------------------------
+
+\begin{document}
+
+% Front matter: title page, certificate, abstract, contents
+\pagenumbering{Alph}  % title and certificate pages are not numbered
+\maketitlepage
+\makecertificate
+
+\keywords{keyword one; keyword two; keyword three}
+\begin{abstract}
+\input{chapters/abstract}
+\end{abstract}
+
+\tableofcontents
+\clearpage
+
+% Main chapters
+\pagenumbering{arabic}
+\input{chapters/chapter1}
+\input{chapters/chapter2}
+\input{chapters/chapter3}
+\input{chapters/chapter4}
+
+% References (edit references.bib)
+\bibliographystyle{plainnat}
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{BIBLIOGRAPHY}
+\bibliography{references}
+
+\end{document}

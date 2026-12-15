@@ -5,6 +5,7 @@ datasets                  # downloads tau/commonsense_qa (needs internet; on Kag
 torch                     # the GNN detector (CPU is enough for ~200-800 small graphs)
 sentence-transformers     # all-MiniLM-L6-v2 text embeddings
 matplotlib                # result plots (results/)
+scikit-learn              # logistic regression in detectors/dynamics.py (research experiment)
 # on Kaggle / cluster only, for generation:
 # vllm
 # optional, only for the test that compares our GNN layer with the official PyG layer:
