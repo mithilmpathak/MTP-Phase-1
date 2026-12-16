@@ -48,6 +48,14 @@ def build_detector(dcfg, checkpoints, hash_embedder):
         ck = remap(cfg["output_dir"], checkpoints)
         det.load(os.path.join(ck, "model.pth"))
         return det, json.load(open(os.path.join(ck, "thresholds.json")))
+    if dcfg["type"] in ("method_a", "method_b"):        # saved by scripts/train_ab.py
+        cfg = yaml.safe_load(open(dcfg["config"]))
+        ck = remap(cfg["output_dir"], checkpoints)
+        if dcfg["type"] == "method_a":
+            from detectors.dynamics import AnswerDynamics
+            return AnswerDynamics.load(os.path.join(ck, "model.json")), None
+        from detectors.interaction import InteractionGAT
+        return InteractionGAT.load(os.path.join(ck, "model.pth"), emb), None
     raise ValueError(f"unknown detector type {dcfg['type']}")
 
 

@@ -63,9 +63,25 @@ class InteractionGAT(Detector):
         m, t = self.cfg["model"], self.cfg["train"]
         self.model = MyGAT(graphs[0].x.shape[1], m["hidden_dim"], 1, heads=m["heads"], edge_dim=graphs[0].edge_attr.shape[1],
                            num_layers=m["layers"], dropout=m["dropout"])
+        self.model_in_dim, self.model_edge_dim = graphs[0].x.shape[1], graphs[0].edge_attr.shape[1]   # for save()
         self.history = fit(self.model, graphs, [], epochs=t["epochs"], lr=t["lr"], weight_decay=t["weight_decay"],
                            batch_size=t["batch_size"], seed=self.cfg["seed"], ckpt_path=None, log=lambda *_: None)
         self.model.eval()
+
+    def save(self, path):
+        torch.save({"cfg": self.cfg, "norm": self.norm, "state_dict": self.model.state_dict(),
+                    "in_dim": self.model_in_dim, "edge_dim": self.model_edge_dim}, path)
+
+    @classmethod
+    def load(cls, path, embedder):
+        d = torch.load(path, map_location="cpu", weights_only=False)
+        det = cls(embedder, d["cfg"]); det.norm = d["norm"]
+        m = d["cfg"]["model"]
+        det.model = MyGAT(d["in_dim"], m["hidden_dim"], 1, heads=m["heads"], edge_dim=d["edge_dim"],
+                          num_layers=m["layers"], dropout=m["dropout"])
+        det.model.load_state_dict(d["state_dict"]); det.model.eval()
+        det.model_in_dim, det.model_edge_dim = d["in_dim"], d["edge_dim"]
+        return det
 
     @torch.no_grad()
     def _score(self, obs):

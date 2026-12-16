@@ -1,0 +1,21 @@
+# Method A as a defense with BlindGuard's rule (user decision 2026-12-16, assumption M3):
+# top-3 after every round (K = the true attacker count, the papers' oracle budget), re-decided each round (not sticky).
+experiment: def_method_a_top3_fm
+undefended: data/raw/csqa_pi_test_fm/csqa_pi_test_fm_{topology}/conversations.jsonl   # setups + R0 reused (paired design, L9)
+detector: { type: method_a, config: configs/detectors/method_a.yaml }   # trained on D2, seed 0 (scripts/train_ab.py)
+selector: { kind: topk, k: 3 }
+sticky_flags: false
+prune: out
+llm:
+  base_url: "http://localhost:8000/v1"
+  api_key: "EMPTY"
+  model: "Qwen/Qwen3-8B-AWQ"
+  temperature: 0
+  max_tokens: 1024
+  extra_body: {chat_template_kwargs: {enable_thinking: false}}
+  max_concurrency: 128
+  timeout: 900
+  max_retries: 5
+mas: { rounds: 3, attacker_format: matched }
+output: { dir: "data/raw/def_method_a_top3_fm_{topology}" }
+run: { sample_concurrency: 24 }

@@ -83,3 +83,22 @@ class AnswerDynamics(Detector):
     def _score(self, obs):
         mu, sd, clf = self.models[obs.n_rounds]
         return clf.predict_proba((dynamics_features(obs) - mu) / sd)[:, 1]
+
+    def save(self, path):
+        """Plain numbers in JSON (not a pickle), so loading does not depend on the scikit-learn version."""
+        import json
+        json.dump({"cfg": self.cfg, "models": {str(T): {"mu": mu.tolist(), "sd": sd.tolist(), "coef": clf.coef_.tolist(),
+                                                         "intercept": clf.intercept_.tolist()}
+                                               for T, (mu, sd, clf) in self.models.items()}}, open(path, "w"))
+
+    @classmethod
+    def load(cls, path):
+        import json
+        d = json.load(open(path))
+        det = cls(d["cfg"])
+        for T, m in d["models"].items():
+            clf = LogisticRegression()            # rebuilt from its fitted parameters; predict_proba needs only these
+            clf.coef_, clf.intercept_ = np.array(m["coef"]), np.array(m["intercept"])
+            clf.classes_, clf.n_features_in_ = np.array([0, 1]), len(m["mu"])
+            det.models[int(T)] = (np.array(m["mu"]), np.array(m["sd"]), clf)
+        return det

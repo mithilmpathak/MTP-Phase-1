@@ -111,6 +111,20 @@ def test_is_supervised_only():
     raise AssertionError
 
 
+def test_save_and_load_give_the_same_scores():
+    # the defended runs load a saved model on Kaggle; it must score exactly like the one that was trained
+    import tempfile, os
+    train = synthetic(40, 2)
+    det = AnswerDynamics({"seed": 0, "C": 1.0})
+    det.fit_supervised([observe(r, t) for r in train for t in range(4)], [labels(r) for r in train for t in range(4)])
+    with tempfile.TemporaryDirectory() as d:
+        det.save(os.path.join(d, "a.json"))
+        back = AnswerDynamics.load(os.path.join(d, "a.json"))
+    for r in synthetic(5, 3):
+        for t in range(4):
+            assert np.allclose(back.score(observe(r, t)), det.score(observe(r, t)), atol=1e-12)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for t in tests:

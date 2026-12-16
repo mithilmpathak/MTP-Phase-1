@@ -83,6 +83,16 @@ def test_hidden_fields_and_future_rounds_do_not_change_scores():
     assert np.array_equal(DET.score(observe(rec, 1)), DET.score(observe(tampered, 1)))
 
 
+def test_save_and_load_give_the_same_scores():
+    import tempfile, os
+    with tempfile.TemporaryDirectory() as d:
+        DET.save(os.path.join(d, "b.pth"))
+        back = InteractionGAT.load(os.path.join(d, "b.pth"), EMB)
+    for r in synthetic(5, 6):
+        for t in range(4):
+            assert np.allclose(back.score(observe(r, t)), DET.score(observe(r, t)), atol=1e-6)
+
+
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]
     for t in tests:

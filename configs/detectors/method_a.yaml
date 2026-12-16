@@ -1,0 +1,7 @@
+# Method A (answer dynamics), saved for the defended runs. Same settings as scripts/research_pi.py, seed 0.
+detector: method_a
+seed: 0
+C: 1.0
+train_records: data/raw/csqa_pi_train_fm/conversations.jsonl   # D2; the 159-conversation training split is used
+val_frac: 0.2                                                   # same split as G-Safeguard (trainer.split_indices)
+output_dir: checkpoints/method_a_seed0

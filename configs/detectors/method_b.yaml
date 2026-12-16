@@ -1,0 +1,11 @@
+# Method B (interaction GAT), saved for the defended runs. Same settings as scripts/research_pi.py, seed 0;
+# node_dynamics frozen in configs/research_pi.yaml on D2 validation (2026-12-13).
+detector: method_b
+seed: 0
+node_dynamics: true
+model: {hidden_dim: 256, heads: 4, layers: 2, dropout: 0.2}
+train: {epochs: 20, lr: 0.001, weight_decay: 0.0002, batch_size: 32}
+embedder: sentence-transformers/all-MiniLM-L6-v2
+train_records: data/raw/csqa_pi_train_fm/conversations.jsonl
+val_frac: 0.2
+output_dir: checkpoints/method_b_seed0
