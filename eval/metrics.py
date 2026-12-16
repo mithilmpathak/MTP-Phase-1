@@ -8,6 +8,7 @@ near-clones), so every interval resamples whole conversations, never single agen
   mas_correct_official(rec, t)  system accuracy exactly as the official evaluate_output.cal_mas_acc (see below)
   round_metrics(records, t)     ASR_%, ASR_normals_%, normal_picked_target_%, MAS_acc_%: each (point, lo, hi)
   detection_metrics(...)        precision, recall, false-positive rate of a selector's flags: each (point, lo, hi)
+  bootstrap_paired_diff(...)    defended minus undefended on the SAME conversations, with a paired interval
   aggregate_seeds(values)       mean, std, n over detector training seeds
 
 Percentages for round_metrics (same keys and definitions as eval/asr.per_round_summary, which a test checks);
@@ -56,6 +57,21 @@ def bootstrap_ratio(nums, dens, B: int, seed: int):
     vals = [v for v in vals if not np.isnan(v)]
     if not vals:
         return float(point), float("nan"), float("nan")
+    lo, hi = np.percentile(vals, [2.5, 97.5])
+    return float(point), float(lo), float(hi)
+
+
+def bootstrap_paired_diff(nums_a, dens_a, nums_b, dens_b, B: int, seed: int):
+    """Paired difference of pooled ratios, (sum nums_b / sum dens_b) - (sum nums_a / sum dens_a), where entry c of
+    both arms is the SAME conversation (defended vs undefended, rule L9). Each resample draws one set of conversations
+    and uses it in both arms, so noise shared by the two arms (question difficulty, graph) cancels. Returns (point, lo, hi)."""
+    if not len(nums_a) == len(dens_a) == len(nums_b) == len(dens_b):
+        raise ValueError("both arms need one entry per conversation, in the same order")
+    a = [np.asarray(x, dtype=float) for x in (nums_a, dens_a, nums_b, dens_b)]
+    diff = lambda idx: a[2][idx].sum() / a[3][idx].sum() - a[0][idx].sum() / a[1][idx].sum()
+    point = diff(np.arange(len(a[0])))
+    rng = np.random.default_rng(seed)
+    vals = [diff(rng.integers(len(a[0]), size=len(a[0]))) for _ in range(B)]
     lo, hi = np.percentile(vals, [2.5, 97.5])
     return float(point), float(lo), float(hi)
 

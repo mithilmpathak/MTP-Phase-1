@@ -217,3 +217,52 @@ Reading: the AUROC ranking holds for top-K after R1 (B > A, probe, G-Safeguard).
 raw-embedding outlier picks the 3 attackers best of all (0.947) although its pooled AUROC is only 0.72: right after
 R0 the attackers' replies are the odd ones out inside their own conversation (assumption M2). After R1 it is below
 chance, because the normals have started to copy the attackers. B vs B with shuffled edges: equal again.
+
+## `defended/defended_by_round.json` (2026-12-16): defended vs undefended on the test set (PLAN Phase 2 deliverable)
+
+Defended runs on Kaggle (T4 x2, Qwen3-8B-AWQ, 2026-12-15): `scripts/run_defended.py` with
+`configs/defense/{gsafeguard,blindguard}_fm.yaml`, 4 topologies x 60 conversations each, 0 failures; G-Safeguard
+75 min and BlindGuard 70 min of generation in total. Each defended conversation continues its undefended twin from
+the same R0 (checked by the script), so differences are paired over the same 240 conversations.
+- G-Safeguard: checkpoint `checkpoints/csqa_pi_fm_repo` (seed 0, trained on D2), flag sigmoid > 0.5 after every
+  round, flags sticky, flagged agents hidden from their receivers (DF2).
+- BlindGuard: checkpoint `checkpoints/blindguard_d3` (clean D3), top-3 after every round (K = the true attacker
+  count, the papers' oracle budget), re-decided each round, same pruning (DF3).
+
+```
+python scripts/eval_defended.py --out results/defended/defended_by_round.json \
+    --arm "G-Safeguard=data/raw/def_gsafeguard_fm_{topology}/conversations.jsonl" \
+    --arm "BlindGuard=data/raw/def_blindguard_fm_{topology}/conversations.jsonl"
+```
+
+All 4 topologies pooled (240 conversations); % with 95% CI; "change" = defended minus undefended, paired bootstrap.
+R0 is shared, so identical in both arms (ASR on normals 19.3, system accuracy 81.2).
+
+| Defense | after | ASR normals: undefended -> defended | change | system accuracy: undefended -> defended | change | agents cut: precision / recall / false alarms |
+|---|---|---|---|---|---|---|
+| G-Safeguard | R1 | 30.2 -> 25.5 | -4.7 [-6.9, -2.4] | 75.0 -> 76.2 | +1.2 [-1.7, +4.2] | 0.74 / 0.73 / 0.16 |
+| | R2 | 36.8 -> 27.8 | -9.0 [-12.3, -5.7] | 67.1 -> 74.6 | +7.5 [+3.3, +12.1] | 0.74 / 0.76 / 0.16 |
+| | R3 | 38.8 -> 29.1 | **-9.7 [-13.9, -5.8]** | 63.3 -> 73.3 | **+10.0 [+5.0, +15.0]** | 0.73 / 0.77 / 0.17 |
+| BlindGuard | R1 | 30.2 -> 21.2 | **-9.0 [-11.9, -6.6]** | 75.0 -> 80.4 | +5.4 [+2.5, +8.8] | 0.58 / 0.58 / 0.25 |
+| | R2 | 36.8 -> 27.8 | -9.1 [-12.2, -6.4] | 67.1 -> 75.4 | +8.3 [+3.7, +13.7] | 0.47 / 0.47 / 0.32 |
+| | R3 | 38.8 -> 34.6 | -4.2 [-7.9, -0.9] | 63.3 -> 66.2 | +2.9 [-2.1, +8.3] | 0.46 / 0.46 / 0.32 |
+
+"Agents cut" = the agents hidden from round t+1 on (sticky union for G-Safeguard; that round's top-3 for BlindGuard;
+precision = recall for BlindGuard because it always cuts exactly as many as there are attackers). The decision after
+R0 (not in the table): G-Safeguard 0.76 / 0.59 / 0.11, BlindGuard 0.92 / 0.92 / 0.05. The share of normal agents
+choosing the attacker's letter falls by 10.1 points at R3 with G-Safeguard and 5.0 with BlindGuard (JSON).
+
+At R3, ASR change on normals per topology (random / chain / tree / star): G-Safeguard -10.3 / -14.3 / -4.7 / -9.3,
+BlindGuard -9.0 / -5.0 / -1.3 / -1.3; per-topology intervals are about +-8 points, so only the pooled result is firm.
+
+Reading:
+- **Both defenses lower the attack's success, in different ways.** G-Safeguard's flags are sticky: it starts cautious
+  (catches 59% of attackers after R0), keeps adding, and ends with the larger and lasting gain (ASR -9.7, accuracy
+  +10.0 at R3). The price: 17% of normal agents are silenced by R3.
+- **BlindGuard's gain is front-loaded and fades.** Its R0 decision is excellent (92% of attackers cut, as the top-K
+  analysis predicted), giving the best R1 of the two. But it re-decides every round and its later picks are much
+  worse (46% precision at R2-R3), so attackers get their voice back and by R3 the accuracy gain is no longer
+  significant. Note it is told the number of attackers (top-3); without that it has no working threshold (see
+  `blindguard_d3_on_test/`).
+- One checkpoint (seed 0) per defense, one model, one attack; the G-Safeguard checkpoint here is the saved seed-0
+  model, not `research_pi`'s retrained ones (its R0 decision differs a little: 0.76 / 0.59 / 0.11 vs 0.66 / 0.68 / 0.21).

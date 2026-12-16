@@ -10,7 +10,7 @@ from mas.data import synthetic_questions
 from mas.llm import MockLLM
 from mas.plan import build_plan
 from eval.asr import per_round_summary
-from eval.metrics import (aggregate_seeds, bootstrap_ratio, conversation_counts, detection_metrics,
+from eval.metrics import (aggregate_seeds, bootstrap_paired_diff, bootstrap_ratio, conversation_counts, detection_metrics,
                           mas_correct_official, round_metrics)
 
 A, C = "<ANSWER>: A", "<ANSWER>: C"
@@ -81,6 +81,18 @@ def test_aggregate_seeds():
     mean, std, n = aggregate_seeds([0.8, 0.9, 1.0])
     assert abs(mean - 0.9) < 1e-12 and abs(std - 0.1) < 1e-12 and n == 3
 
+
+
+def test_bootstrap_paired_diff():
+    # arm a: 1/2 and 0/2 wrong -> 0.25; arm b: 0/2 and 0/2 -> 0.0; difference b - a = -0.25
+    point, lo, hi = bootstrap_paired_diff([1, 0], [2, 2], [0, 0], [2, 2], B=200, seed=0)
+    assert abs(point + 0.25) < 1e-12 and lo <= point <= hi and hi <= 0
+    # identical arms: every resample gives exactly 0 (the pairing removes all conversation-to-conversation noise)
+    assert bootstrap_paired_diff([1, 2, 0], [3, 3, 3], [1, 2, 0], [3, 3, 3], B=100, seed=1) == (0.0, 0.0, 0.0)
+    try:
+        bootstrap_paired_diff([1], [2], [1, 0], [2, 2], B=10, seed=0); raise AssertionError("length mismatch accepted")
+    except ValueError:
+        pass
 
 if __name__ == "__main__":
     tests = [v for k, v in dict(globals()).items() if k.startswith("test_")]

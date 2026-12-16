@@ -32,7 +32,7 @@ detector result is trusted.
 | D3 (attack-free data) | done (Dec 9): 200 conversations, 0 failed, 0 truncated, 117 min |
 | G-Safeguard trained on D2 | done (Nov 20), one seed, `checkpoints/csqa_pi_fm_repo/`; shuffled-edge control done (Dec 9) (section 4.5) |
 | Defended loop (silence flagged agents, regenerate) | built and mock-tested (Dec 9): `scripts/run_defended.py`, paired R0, each repo's decision rule (assumptions DF1-DF4) |
-| Test conversations (60 setups x 4 topologies, format-matched) | undefended arm running on Kaggle (Dec 9); defended arms next |
+| Test conversations (60 setups x 4 topologies, format-matched) | undefended arm done; G-Safeguard and BlindGuard defended arms done (Dec 15), tables in `results/README.md` |
 | BlindGuard | implemented, trained on D3, evaluated on D2 (section 4.6): no gain over the raw-embedding baseline |
 | XG-Guard, memory attack, final tables | not built |
 
