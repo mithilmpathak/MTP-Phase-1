@@ -213,6 +213,21 @@ G-Safeguard at its 0.5 rule (mean +- sd over seeds): precision 0.70 / 0.81 / 0.8
 validation (recall 0.80, false alarms 0.04 at R3), the rule loses recall and doubles its false alarms on unseen
 questions and topologies, the same drop the AUROC showed. Per-seed intervals are in the JSON.
 
+Update 2026-12-16 (branch `ab-defense`, assumption M3): the same rerun with the 0.5 rule also applied to A, B and B
+shuffled (AUROC again equal to `test.json`, max difference 1e-6). Precision / recall / false-alarm rate, mean over
+seeds 0-2 (sd <= 0.03, A is deterministic):
+
+| Method at its 0.5 rule | after R0 | after R1 | after R2 | after R3 |
+|---|---|---|---|---|
+| A: answer dynamics | 0.93 / 0.91 / 0.04 | 0.92 / 0.91 / 0.05 | 0.95 / 0.92 / 0.03 | 0.95 / 0.92 / 0.03 |
+| B: interaction GAT | 0.82 / 0.76 / 0.10 | 0.94 / 0.85 / 0.03 | 0.95 / 0.86 / 0.03 | 0.94 / 0.86 / 0.03 |
+| B, shuffled edges | 0.84 / 0.71 / 0.08 | 0.93 / 0.78 / 0.03 | 0.94 / 0.81 / 0.03 | 0.94 / 0.81 / 0.03 |
+| G-Safeguard | 0.70 / 0.66 / 0.17 | 0.81 / 0.72 / 0.10 | 0.83 / 0.73 / 0.09 | 0.82 / 0.71 / 0.10 |
+
+At the 0.5 rule Method A is the most accurate decision maker in every round although its AUROC is below B's: its
+probabilities transfer to the new test questions with a well-placed 0.5 boundary, while B's and G-Safeguard's are
+more cautious (lower recall). Both new methods raise far fewer false alarms than G-Safeguard (3-5% vs 10-17%).
+
 Reading: the AUROC ranking holds for top-K after R1 (B > A, probe, G-Safeguard). Surprise at R0: the untrained
 raw-embedding outlier picks the 3 attackers best of all (0.947) although its pooled AUROC is only 0.72: right after
 R0 the attackers' replies are the odd ones out inside their own conversation (assumption M2). After R1 it is below
