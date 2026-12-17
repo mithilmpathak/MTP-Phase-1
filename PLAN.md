@@ -23,7 +23,7 @@ Replicate and evaluate three multi-agent security detectors, **G-Safeguard** (su
 | **Shortcut audit** (`scripts/audit_shortcuts.py`) | tool built; **not yet run on real data** |
 | **Leak guard** (`detectors/observable.py`): detectors only receive an `Observation` (question, graph, replies up to round t); tests prove hidden fields and future rounds cannot change the features | done |
 | Format-matched attacked dataset (D2), attack-free dataset (D3) | configs ready; **not generated** |
-| Defended loop (`scripts/run_defended.py`), paired R0, prune modes | done; G-Safeguard and BlindGuard run on the test set (2026-12-15), tables in `results/README.md` |
+| Defended loop (`scripts/run_defended.py`), paired R0, prune modes | done; G-Safeguard and BlindGuard (2026-12-15), Methods A and B with both rules (2026-12-16, branch `ab-defense`) run on the test set; tables in `results/README.md` |
 | BlindGuard, XG-Guard detectors | **todo** |
 | MA threat model | **todo**; findings from the official repo in Phase 4 |
 | Majority-vote system accuracy, final tables and plots (`eval/run_eval.py`) | **todo** |

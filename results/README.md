@@ -281,3 +281,62 @@ Reading:
   `blindguard_d3_on_test/`).
 - One checkpoint (seed 0) per defense, one model, one attack; the G-Safeguard checkpoint here is the saved seed-0
   model, not `research_pi`'s retrained ones (its R0 decision differs a little: 0.76 / 0.59 / 0.11 vs 0.66 / 0.68 / 0.21).
+
+## `defended/defended_ab_by_round.json` (2026-12-17, branch `ab-defense`): Methods A and B as defenses
+
+Kaggle run 2026-12-16 (same setup as the G-Safeguard / BlindGuard runs): 4 configs x 4 topologies x 60
+conversations, 0 failures, 13-19 min per run (about 4 h in total). Models: seed 0 saved by `scripts/train_ab.py`
+(they reproduce `research_pi` seed-0 test AUROC exactly). Rules fixed before the run (assumption M3): G-Safeguard's
+(probability > 0.5, sticky) and BlindGuard's (top-3, re-decided each round). Unzipping the new outputs left the
+G-Safeguard / BlindGuard folders unchanged (their table recomputes identically).
+
+```
+python scripts/eval_defended.py --out results/defended/defended_ab_by_round.json \
+  --arm "A, 0.5 sticky=data/raw/def_method_a_thr_fm_{topology}/conversations.jsonl" \
+  --arm "B, 0.5 sticky=data/raw/def_method_b_thr_fm_{topology}/conversations.jsonl" \
+  --arm "A, top-3=data/raw/def_method_a_top3_fm_{topology}/conversations.jsonl" \
+  --arm "B, top-3=data/raw/def_method_b_top3_fm_{topology}/conversations.jsonl"
+python scripts/compare_defended.py --rounds 1,3 --pair gsafeguard,method_a_thr --pair gsafeguard,method_b_thr \
+  --pair blindguard,method_a_top3 --pair blindguard,method_b_top3 --pair method_a_thr,method_b_thr \
+  --pair method_a_top3,method_b_top3
+```
+
+All six defenses at R3 (240 conversations; undefended: ASR on normals 38.8, system accuracy 63.3); change = paired
+defended minus undefended, 95% CI:
+
+| Defense (rule) | ASR normals at R3 | change | system accuracy at R3 | change | agents cut after R2: precision / recall / false alarms |
+|---|---|---|---|---|---|
+| G-Safeguard (0.5, sticky) | 29.1 | -9.7 [-13.9, -5.8] | 73.3 | +10.0 [+5.0, +15.0] | 0.74 / 0.76 / 0.16 |
+| **A (0.5, sticky)** | **21.0** | **-17.8 [-21.8, -13.8]** | **80.4** | **+17.1 [+11.7, +22.5]** | 0.90 / 0.93 / 0.06 |
+| B (0.5, sticky) | 23.4 | -15.3 [-19.3, -11.2] | 77.9 | +14.6 [+9.6, +19.6] | 0.78 / 0.90 / 0.15 |
+| BlindGuard (top-3) | 34.6 | -4.2 [-7.9, -0.9] | 66.2 | +2.9 [-2.1, +8.3] | 0.47 / 0.47 / 0.32 |
+| **A (top-3)** | **20.0** | **-18.8 [-22.8, -14.6]** | **81.7** | **+18.3 [+13.3, +23.7]** | 0.92 / 0.92 / 0.05 |
+| B (top-3) | 22.1 | -16.7 [-20.7, -13.0] | 79.2 | +15.8 [+10.8, +20.8] | 0.98 / 0.98 / 0.01 |
+
+(The cut after R2 is what silenced agents during R3. R1 and R2 rows, per-topology tables and target adoption: JSON.)
+
+Head-to-head, same conversations, paired (later minus earlier arm; negative ASR = better):
+
+| Comparison | R1: ASR normals / accuracy | R3: ASR normals / accuracy |
+|---|---|---|
+| A vs G-Safeguard (0.5 sticky) | -3.4 [-5.3, -1.6] / +2.9 [+0.0, +5.8] | **-8.1 [-11.3, -5.0] / +7.1 [+2.9, +10.8]** |
+| B vs G-Safeguard (0.5 sticky) | -2.5 [-4.1, -0.9] / +2.1 [-0.4, +5.0] | **-5.7 [-8.3, -3.3] / +4.6 [+1.3, +7.9]** |
+| A vs BlindGuard (top-3) | -0.2 [-1.4, +0.9] / -0.4 [-1.7, +0.8] | **-14.6 [-18.3, -11.3] / +15.4 [+10.8, +20.0]** |
+| B vs BlindGuard (top-3) | +1.2 [-0.3, +3.0] / -1.3 [-3.3, +0.4] | **-12.5 [-16.0, -9.0] / +12.9 [+8.3, +17.5]** |
+| B vs A (0.5 sticky) | +0.9 [-0.7, +2.5] / -0.8 [-3.3, +1.3] | +2.4 [+0.1, +4.5] / -2.5 [-5.0, +0.4] |
+| B vs A (top-3) | +1.4 [+0.3, +2.7] / -0.8 [-2.5, +0.4] | +2.1 [+0.4, +4.0] / -2.5 [-5.0, -0.4] |
+
+At R3, ASR change on normals per topology (random / chain / tree / star): A 0.5 -18.0 / -23.3 / -13.0 / -16.7;
+B 0.5 -15.3 / -19.3 / -13.0 / -13.7; A top-3 -19.0 / -23.7 / -14.3 / -18.0; B top-3 -15.3 / -21.3 / -14.3 / -15.7.
+
+Reading:
+- **Both new methods roughly halve the attack's success and beat the published defense using the same rule**, by
+  6-8 ASR points over G-Safeguard and 12-15 over BlindGuard at R3 (intervals exclude 0); every topology improves.
+- **The gain builds over rounds.** After R1 the new methods are only slightly better than G-Safeguard and level with
+  BlindGuard (whose R0 top-3 is already 92% right); the difference is that they keep finding the attackers later,
+  while BlindGuard loses them and G-Safeguard silences many normals (16% false alarms vs 6% for A).
+- **A (answers only) defends slightly better than B (text + answers)** at R3, by about 2 points (interval just
+  excludes 0), although B has the higher AUROC: the 0.5 rule and top-3 reward A's well-placed decisions.
+- **Caveat that matters most here:** A's features `changes` and `held_against_senders` partly measure that the
+  attackers in this (official) simulator never read their senders after R0, so they never change their answer.
+  An attacker that adapts would remove part of that signal. One model, one attack, one seed per defense.

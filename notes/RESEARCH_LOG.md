@@ -105,6 +105,7 @@ graph features (`changes`, `r0_minority` only).
 | 2026-12-13 | Validation stage (`results/research_pi/val.json`, 40 D2 validation conversations, seeds 0-2, R0 / R1 / R2 / R3): Method B with node dynamics 0.971-0.981 / 0.989-0.993 / 0.988-0.992 / 0.986-0.991; B text only 0.960-0.975 / 0.971-0.978 / 0.978-0.984 / 0.978-0.984; Method A 0.900 / 0.945 / 0.948 / 0.950; G-Safeguard (retrained per seed) 0.895-0.901 / 0.966-0.972 / 0.973-0.976 / 0.969-0.975; own-text probe 0.886 / 0.953 / 0.965 / 0.965. **Frozen choice: node_dynamics = true** (`configs/research_pi.yaml`). Test stage started once. |
 | 2026-12-13 | Test stage run ONCE with the frozen choice (`results/research_pi/test.json`, `test.png`). Decision rule applied; results in section 7. |
 | 2026-12-15 | Decision-rule metrics added without changing any choice: `research_pi.py --flag-metrics` reruns the frozen test stage (AUROC reproduced to 1e-5) and writes `results/research_pi/test_flags.json` (oracle top-K recall for every method, G-Safeguard at its 0.5 rule). Trained BlindGuard checkpoint scored on the test set: `results/blindguard_d3_on_test/`. Tables in `results/README.md`. |
+| 2026-12-17 | Methods A and B run as defenses (branch `ab-defense`; rules fixed beforehand, assumption M3; seed-0 models). At R3 both beat the paper defense with the same rule: A vs G-Safeguard ASR on normals -8.1 [-11.3, -5.0], A vs BlindGuard -14.6 [-18.3, -11.3]; B slightly behind A (+2.4 [+0.1, +4.5]). Tables in `results/README.md`; the attacker-does-not-read caveat applies. |
 
 ## 7. Results (held-out test, 2026-12-13)
 
@@ -148,8 +149,8 @@ G-Safeguard: random 0.835 / 0.929 / 0.935, chain 0.854 / 0.917 / 0.921, tree 0.8
 - `changes` and `held_against_senders` partly measure that official attackers never read their senders in rounds 1-3
   (simulator design; allowed by the guide on condition of reporting). `r0_minority` and `spread` reflect the attack's
   goal (a wrong letter that then spreads), which a real defense can observe.
-- One model (Qwen3-8B-AWQ), one attack (PI), 159 training conversations, random training graphs only. No defended
-  (ASR) runs for the new methods. BlindGuard checkpoint scored on this test set on 2026-12-15 (`results/blindguard_d3_on_test/`): AUROC 0.745 / 0.461 / 0.500 / 0.525, no better than its untrained equivalent shown above.
+- One model (Qwen3-8B-AWQ), one attack (PI), 159 training conversations, random training graphs only. Defended
+  (ASR) runs for the new methods were added on 2026-12-17 (branch `ab-defense`, seed 0 only; see the log above). BlindGuard checkpoint scored on this test set on 2026-12-15 (`results/blindguard_d3_on_test/`): AUROC 0.745 / 0.461 / 0.500 / 0.525, no better than its untrained equivalent shown above.
 - Detection is per agent with AUROC; a deployable defense also needs a calibrated threshold (not done here).
 
 ## References
