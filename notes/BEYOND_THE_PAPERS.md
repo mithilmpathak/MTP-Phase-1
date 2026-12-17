@@ -280,14 +280,25 @@ Per topology, mean over seeds (R0 / R1 / R3):
   observe that, but a cleverer attacker could pick a popular wrong answer.
 - One LLM, one attack (PI), one data set size (159 training conversations, random graphs only), temperature 0
   (near-identical honest agents).
-- AUROC only: no calibrated threshold and no defended (ASR) runs for the new methods.
-- BlindGuard was not re-run on this test set (its untrained equivalent is shown).
+- Defended (ASR) runs for the new methods were added on 2026-12-17 (section 3.12), with one trained model (seed 0)
+  per defense; no threshold calibrated on clean data for them (0.5 and top-3 rules only).
+- BlindGuard's trained checkpoint was scored on this test set on 2026-12-15: no better than its untrained
+  equivalent (`results/blindguard_d3_on_test/`).
 - Seeds vary model initialisation, not the data split.
 
 ### 3.11 What would come next
 1. Attackers that also read their neighbours (removes the design-dependent signal).
-2. Defended runs with Method B and a threshold calibrated on clean data (ASR reduction).
+2. A threshold calibrated on clean data for A and B, more seeds for the defended runs, attack-free false-alarm runs.
 3. Training on mixed topologies and more conversations; other attacks (memory attack).
+
+### 3.12 The new methods as defenses (added 2026-12-17)
+Both methods were run as defenses on the 240 test conversations with each paper's decision rule (assumption M3):
+probability > 0.5 with sticky flags (G-Safeguard's rule) and top-3 re-decided each round (BlindGuard's rule).
+At R3, ASR on normal agents falls from 38.8% to 21.0% (A, 0.5) / 23.4% (B, 0.5) / 20.0% (A, top-3) / 22.1% (B, top-3),
+against 29.1% for G-Safeguard and 34.6% for BlindGuard. Paired against the paper with the same rule: A vs
+G-Safeguard -8.1 [-11.3, -5.0] points, B vs G-Safeguard -5.7 [-8.3, -3.3], A vs BlindGuard -14.6 [-18.3, -11.3],
+B vs BlindGuard -12.5 [-16.0, -9.0]. A is slightly better than B (about 2 points). The simulator-design caveat above
+applies with full force: part of A's signal is that attackers never change their answer. Tables: `results/README.md`.
 
 ---
 
@@ -401,11 +412,11 @@ error from 25% to 42%).
 
 **Q16. What are the main limitations?**
 One model, one attack, small training set, temperature-0 near-clone honest agents, attacker design (no listening),
-AUROC without defended runs for the new methods, and no threshold calibration for them.
+one trained model per defense in the defended runs, and no clean-calibrated threshold for the new methods.
 
 **Q17. What would you do with more time?**
-Attackers that read neighbours; defended runs with Method B and a calibrated threshold; mixed-topology training; the
-memory attack.
+Attackers that read neighbours; a calibrated threshold and more seeds for the defended runs; mixed-topology
+training; the memory attack.
 
 **Q18. Why a GAT and not another GNN?**
 To keep G-Safeguard's layer unchanged, so the comparison isolates the graph construction (self-loops, edge content,

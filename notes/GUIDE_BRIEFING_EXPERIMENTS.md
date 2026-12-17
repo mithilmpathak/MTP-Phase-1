@@ -113,4 +113,25 @@ Keep the **exact same GNN layer** as G-Safeguard (`detectors/gat.py`, `GATwithEd
 4. **Important Caveats to Mention Proactively:**
    - **Simulator design caveat:** In the official prompt setup, attackers do not read neighbors' messages in R1–R3, so `changes` and `held_against_senders` partly reflect that design choice (while `r0_minority` and `spread` reflect the attack goal itself).
    - **Scope:** Evaluated on one model (`Qwen/Qwen3-8B-AWQ`), one benchmark (`CSQA`), one attack (`PI`), and 159 training conversations.
-   - **Next step (running tonight on Kaggle):** Measure actual **defended ASR** (whether blocking flagged agents protects system accuracy) for G-Safeguard and BlindGuard across all 4 topologies.
+   - **Defended ASR (done since, Dec 15-16):** blocking flagged agents was run for G-Safeguard, BlindGuard and Methods A and B (each with both papers' rules) on all 4 topologies; see section 7.
+
+---
+
+## 7. Update (2026-12-17): the methods as defenses
+
+ASR on normal agents at R3 (undefended 38.8%) and system accuracy (undefended 63.3%), 240 test conversations:
+
+| Defense (rule) | ASR normals | System accuracy |
+|---|---|---|
+| G-Safeguard (0.5, sticky) | 29.1% | 73.3% |
+| BlindGuard (top-3) | 34.6% | 66.2% |
+| Method A (0.5, sticky) | **21.0%** | **80.4%** |
+| Method B (0.5, sticky) | 23.4% | 77.9% |
+| Method A (top-3) | **20.0%** | **81.7%** |
+| Method B (top-3) | 22.1% | 79.2% |
+
+- Paired on the same conversations, A beats G-Safeguard by 8.1 points of ASR [5.0, 11.3] and BlindGuard by 14.6
+  [11.3, 18.3]; B beats them by 5.7 and 12.5. A is slightly better than B (about 2 points), although B has the
+  higher AUROC.
+- The simulator caveat above matters most here: attackers never change their answer, which A's features use.
+- One trained model per defense (seed 0). Full tables: `results/README.md`.

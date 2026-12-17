@@ -25,19 +25,21 @@ detector result is trusted.
 | Resumable generation on Kaggle (vLLM, T4 x2) | done; D1 and D2 generated |
 | Leak guard: detectors only receive an `Observation` (question, graph, replies so far) | done, tamper-tested |
 | Shortcut audit (`scripts/audit_shortcuts.py`) | done; run on D1 and D2 |
-| G-Safeguard network (edge-featured GAT, plain PyTorch) and trainer | done; **trained on D1 only** |
+| G-Safeguard network (edge-featured GAT, plain PyTorch) and trainer | done; trained on D1 and D2 |
 | Common detector interface (`detectors/base.py`) | done (Nov 18) |
 | Selectors: top-K, threshold, calibration on clean data (`detectors/selection.py`) | done (Nov 18) |
 | Result metrics with bootstrap intervals (`eval/metrics.py`) | done (Nov 18-19) |
 | D3 (attack-free data) | done (Dec 9): 200 conversations, 0 failed, 0 truncated, 117 min |
 | G-Safeguard trained on D2 | done (Nov 20), one seed, `checkpoints/csqa_pi_fm_repo/`; shuffled-edge control done (Dec 9) (section 4.5) |
-| Defended loop (silence flagged agents, regenerate) | built and mock-tested (Dec 9): `scripts/run_defended.py`, paired R0, each repo's decision rule (assumptions DF1-DF4) |
-| Test conversations (60 setups x 4 topologies, format-matched) | undefended arm done; G-Safeguard and BlindGuard defended arms done (Dec 15), tables in `results/README.md` |
-| BlindGuard | implemented, trained on D3, evaluated on D2 (section 4.6): no gain over the raw-embedding baseline |
-| XG-Guard, memory attack, final tables | not built |
+| Defended loop (silence flagged agents, regenerate) | done: `scripts/run_defended.py`, paired R0, each repo's decision rule (assumptions DF1-DF4); run on the test set for 6 defenses (Dec 15-16) |
+| Test conversations (60 setups x 4 topologies, format-matched) | undefended arm done; defended arms for G-Safeguard, BlindGuard, Methods A and B (both rules) done (Dec 15-16), tables in `results/README.md` |
+| BlindGuard | implemented, trained on D3, evaluated on D2 (section 4.6) and on the test set: no gain over the raw-embedding baseline |
+| Methods A and B (bonus, `notes/RESEARCH_LOG.md`) | done: detection (3 seeds) and defended runs |
+| Final tables | done, `results/README.md` (defended ASR plot not made) |
+| XG-Guard, memory attack | not done: XG-Guard dropped (Dec 9), memory attack out of time (future work) |
 
-Tests: 7 suites, 64 passing + 1 optional skipped (`python tests/test_<name>.py` for topology, conversation,
-detector, audit, base, selection, metrics). No GPU or network needed.
+Tests: `python tests/test_<name>.py` for topology, conversation, detector, audit, base, selection, metrics, defense,
+dynamics, interaction (and the BlindGuard suite). No GPU or network needed.
 
 ## 3. The datasets
 
@@ -284,13 +286,11 @@ Text-only models lose 0.04-0.07 from validation to test; the answer-dynamics sig
 
 ## 8. Next steps, in order
 
-1. Generate D3 on Kaggle (8-sample smoke test, then full run).
-2. G-Safeguard on D2: trained, AUROC-evaluated against graph-free probes, shuffled-edge control done (section 4.5:
-   the graph structure is not used in `repo` mode). `paper` mode does not learn (section 4.5). Still to do: 3 seeds, the split fix (I8).
-3. Gate 1 review: audit tables, decisions O1-O4.
-4. Phase 2: wrap G-Safeguard in the detector interface, add topology options to the test plan, build the defended
-   loop, generate test conversations on Kaggle, first defended vs undefended tables.
-5. Phase 3: BlindGuard from the paper, trained on D3.
+Updated 2026-12-17: all prompt-injection experiments are done (status table above; numbers in `results/README.md`).
+1. Report writing (`report/`), from `results/README.md`, `notes/RESEARCH_LOG.md`, `notes/BEYOND_THE_PAPERS.md`.
+2. Verify the references marked "from memory" in `notes/RESEARCH_LOG.md`.
+3. Left as future work: memory attack, XG-Guard, more seeds for the defended runs, a clean-calibrated threshold for
+   A and B, attack-free false-alarm runs, attackers that read their neighbours, the split fix (I8).
 
 ## 9. Reproducing the numbers above
 

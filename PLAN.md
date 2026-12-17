@@ -12,21 +12,22 @@ Replicate and evaluate three multi-agent security detectors, **G-Safeguard** (su
 
 **Targets set by the user (Nov 17):** (1) a short progress presentation this week, which also serves as the record of work so far; (2) significant, leak-controlled results by **Nov 30**. All detectors are evaluated on the same pipeline, and no label or attacker information may ever reach a detector (L11, L12).
 
-## 2. Current status (update this table at every gate)
+## 2. Current status (update this table at every gate; last update 2026-12-17: experiments complete for PI, report writing next)
 
 | Area | Status |
 |---|---|
 | Phase 0: paper reading, `notes/assumptions.md` (repo values for N, K, temperature, labels, R0, ...) | done |
 | Topologies, simulator, prompts, resumable generation, mock LLM | done, tested with a mock LLM |
 | PI conversations, repo-style attackers (D1), 199 samples, Qwen3-8B-AWQ on Kaggle | generated; parse rates fine |
-| G-Safeguard detector (edge-GAT in plain PyTorch), features, trainer, per-round eval | done; val acc 98.75% |
-| **Shortcut audit** (`scripts/audit_shortcuts.py`) | tool built; **not yet run on real data** |
+| G-Safeguard detector (edge-GAT in plain PyTorch), features, trainer, per-round eval | done; D1 val acc 98.75% (format shortcut); D2 and test results in `results/README.md` |
+| **Shortcut audit** (`scripts/audit_shortcuts.py`) | done; run on D1 and D2 (`notes/audit_d*.json`): the format shortcut reaches AUROC ~1.0 on D1 |
 | **Leak guard** (`detectors/observable.py`): detectors only receive an `Observation` (question, graph, replies up to round t); tests prove hidden fields and future rounds cannot change the features | done |
-| Format-matched attacked dataset (D2), attack-free dataset (D3) | configs ready; **not generated** |
-| Defended loop (`scripts/run_defended.py`), paired R0, prune modes | done; G-Safeguard and BlindGuard (2026-12-15), Methods A and B with both rules (2026-12-16, branch `ab-defense`) run on the test set; tables in `results/README.md` |
-| BlindGuard, XG-Guard detectors | **todo** |
-| MA threat model | **todo**; findings from the official repo in Phase 4 |
-| Majority-vote system accuracy, final tables and plots (`eval/run_eval.py`) | **todo** |
+| Format-matched attacked dataset (D2), attack-free dataset (D3) | generated (D2 199, D3 200 conversations); test set: 60 setups x 4 topologies, undefended |
+| Defended loop (`scripts/run_defended.py`), paired R0, prune modes | done; G-Safeguard and BlindGuard (2026-12-15), Methods A and B with both rules (2026-12-16) run on the test set, one seed each; tables in `results/README.md` |
+| Bonus: Methods A (answer dynamics) and B (interaction GAT) | done: detection with 3 seeds and controls (`notes/RESEARCH_LOG.md`), defended runs with both rules |
+| BlindGuard, XG-Guard detectors | BlindGuard done (trained on D3; detection on D2 and test; defended run). XG-Guard dropped (Dec 9 decision) |
+| MA threat model | **not done** (out of time; reported as future work) |
+| Majority-vote system accuracy, final tables and plots (`eval/run_eval.py`) | done as `scripts/eval_attack.py`, `eval_defended.py`, `compare_defended.py`; all tables in `results/README.md`. Not done: a plot of defended ASR by round, and the plurality-vote accuracy column decided in O3 (official rule only) |
 
 Known finding that drives this plan: with the official attacker prompts, attackers never use the `<REASON>/<ANSWER>` format, so a one-line rule ("no `<ANSWER>` tag means attacker") scores about 100% on D1. High detector accuracy on D1 therefore proves nothing. See section 4.
 

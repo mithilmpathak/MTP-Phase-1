@@ -40,7 +40,7 @@ checkpoints/blindguard_d3*/model.pth, thresholds.json
    v
 scripts/eval_unsupervised.py   on attacked D2 -> results/blindguard_d3_on_d2/
 ```
-Not built yet: memory attack, final tables (the defended loop is built: `scripts/run_defended.py`).
+Not built: memory attack, XG-Guard. Defended runs: `scripts/run_defended.py`; tables: `scripts/eval_defended.py`, `compare_defended.py`.
 
 **Ours, not from the papers** (controls and tools added for a leak-free comparison): format-matched attackers
 (`prompts.py`), the `Observation` leak guard, `audit_shortcuts.py`, `analyze_attackers.py`, the logistic-regression
